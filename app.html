@@ -54,7 +54,7 @@
   <main class="max-w-7xl mx-auto py-8 px-5 sm:px-8">
     <div id="flash" class="hidden mb-6 p-4 bg-[#b7c6c2] border-2 border-black rounded-xl font-bold text-sm shadow-hard-4"></div>
 
-    <!-- HEADER + LIVE IMPACT ANALYTICS BANNER (FEATURE #8) -->
+    <!-- HEADER + LIVE IMPACT ANALYTICS BANNER -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
       <div>
         <span id="workspace-kicker" class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-0.5 text-xs font-bold uppercase mb-2">Verified Network</span>
@@ -155,7 +155,7 @@
               </div>
             </div>
 
-            <!-- DIETARY, ALLERGEN & PACKAGING TAGS (FEATURE #6) -->
+            <!-- DIETARY, ALLERGEN & PACKAGING TAGS -->
             <div>
               <label class="block text-xs font-bold uppercase mb-1.5">Dietary, Storage &amp; Packaging Tags</label>
               <div id="donor-tag-picker" class="flex flex-wrap gap-1.5">
@@ -222,7 +222,7 @@
       el.classList.remove("hidden");
     }
 
-    // Live Expiry Countdown Helper (Feature #5)
+    // Live Expiry Countdown Helper
     function getExpiryInfo(expiresAt) {
       const msLeft = new Date(expiresAt).getTime() - Date.now();
       if (msLeft <= 0) return { expired: true, urgent: false, label: "EXPIRED · UNSAFE" };
@@ -256,7 +256,7 @@
         : base;
     }
 
-    // Printable Digital Handover Receipt Generator (Feature #9)
+    // Printable Digital Handover Receipt Generator
     function openPrintableReceipt(claimId) {
       const c = claims.find(x => x.id === claimId);
       if (!c) return;
@@ -399,7 +399,7 @@
       await refreshData();
       subscribeRealtime();
 
-      // Live 1-second tick for Expiry Countdown Timers (Feature #5)
+      // Live 1-second tick for Expiry Countdown Timers
       setInterval(() => {
         document.querySelectorAll("[data-expires]").forEach(el => {
           const info = getExpiryInfo(el.dataset.expires);
@@ -440,7 +440,7 @@
     }
 
     function renderAll() {
-      // Update Live Impact Banner from picked_up claims (Feature #8)
+      // Update Live Impact Banner from picked_up claims
       const pickedUp = claims.filter(c => c.status === "picked_up");
       const totalKg = pickedUp.reduce((sum, c) => {
         const lot = listings.find(l => l.id === c.listing_id);
@@ -450,7 +450,7 @@
       document.getElementById("stat-meals").textContent = `${Math.round(totalKg * 2.5)} Meals`;
       document.getElementById("stat-co2").textContent = `${(totalKg * 2.5).toFixed(1)} kg CO₂e`;
 
-      // Only show non-expired available lots as active map pins
+      // Only show non-expired available lots with remaining quantity on the live map
       const active = listings.filter(l => l.status === "available" && Number(l.quantity) > 0 && !getExpiryInfo(l.expires_at).expired);
       document.getElementById("available-count").textContent = `${active.length} Active`;
 
@@ -472,7 +472,7 @@
         );
       });
 
-      // Sort listings: safe available lots closest-first, then claimed/picked_up/expired
+      // Sort listings: safe available lots closest-first, then claimed/picked_up/expired/removed
       const enriched = listings.map(item => {
         const dist = calcDistanceAndEta(profile.lat, profile.lng, item.lat, item.lng);
         const exp = getExpiryInfo(item.expires_at);
@@ -496,6 +496,10 @@
             ? "bg-neutral-300 text-black/70"
             : (item._exp.urgent ? "bg-[#ff6b6b] text-black" : "bg-[#ffe17c] text-black");
 
+          const statusLabel = (item.status === "picked_up" && Number(item.quantity) === 0 && !claims.some(c => c.listing_id === item.id))
+            ? "removed"
+            : (item._exp.expired && item.status === "available" ? "expired" : item.status);
+
           return `
             <div class="p-4 border-2 border-black rounded-xl ${item._isClaimable ? "bg-[#ffe17c]/30" : "bg-neutral-100 opacity-85"}">
               <div class="flex flex-wrap justify-between items-start gap-2 mb-1.5">
@@ -508,7 +512,7 @@
                     ${item._kmText} km · ~${item._etaMins} min
                   </span>
                   <span class="border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-white">
-                    ${item._exp.expired && item.status === "available" ? "expired" : esc(item.status)}
+                    ${esc(statusLabel)}
                   </span>
                 </div>
               </div>
@@ -533,15 +537,22 @@
                     </button>
                   </form>
                 ` : ""}
+
                 <a href="${dirUrl}" target="_blank" rel="noopener" class="neo-btn neo-btn-sm bg-white text-black text-xs">
                   Google Maps Directions ↗
                 </a>
+
+                ${profile.role === "donor" && item.donor_id === profile.id && item.status === "available" ? `
+                  <button type="button" data-cancel-lot="${item.id}" class="neo-btn neo-btn-sm bg-[#ff6b6b] text-black text-xs">
+                    Remove from Map
+                  </button>
+                ` : ""}
               </div>
             </div>
           `;
         }).join("");
 
-      // Render Claims, Handover Codes & Printable Receipts (Feature #9)
+      // Render Claims, Handover Codes, Release Unclaimed & Printable Receipts
       const claimsEl = document.getElementById("claims-container");
       claimsEl.innerHTML = claims.length === 0
         ? `<p class="text-sm font-bold text-black/75">No claims yet.</p>`
@@ -574,10 +585,15 @@
                   ` : ""}
                 </div>
               ` : (c.status === "pending" ? `
-                <form data-verify="${c.id}" data-lot="${c.listing_id}" class="flex gap-2 mt-2">
-                  <input name="code" maxlength="4" placeholder="4-digit code" required class="neo-input !h-9 !w-32 text-xs font-bold">
-                  <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">Confirm</button>
-                </form>
+                <div class="space-y-2 mt-2">
+                  <form data-verify="${c.id}" data-lot="${c.listing_id}" class="flex gap-2">
+                    <input name="code" maxlength="4" placeholder="4-digit code" required class="neo-input !h-9 !w-32 text-xs font-bold">
+                    <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">Confirm</button>
+                  </form>
+                  <button type="button" data-release-claim="${c.id}" class="text-[11px] font-bold underline text-black/75 cursor-pointer">
+                    No-show? Release claim back to map
+                  </button>
+                </div>
               ` : "")}
 
               ${c.status === "picked_up" ? `
@@ -589,7 +605,7 @@
           `;
         }).join("");
 
-      // Bind Partial / Split Claim Forms (Feature #7)
+      // Bind Partial / Split Claim Forms
       document.querySelectorAll("[data-split-claim]").forEach(form => {
         form.onsubmit = async (e) => {
           e.preventDefault();
@@ -653,7 +669,6 @@
           }
           await sb.from("surplus_claims").update({ status: "picked_up" }).eq("id", c.id);
 
-          // Mark listing picked_up only if no available quantity remains and no other pending claims exist
           const lot = listings.find(l => l.id === form.dataset.lot);
           const otherPending = claims.some(x => x.listing_id === form.dataset.lot && x.id !== c.id && x.status === "pending");
           if (lot && Number(lot.quantity) <= 0 && !otherPending) {
@@ -661,6 +676,44 @@
           }
 
           flash("Handover verified! Rescue receipt is ready to print.");
+          await refreshData();
+        };
+      });
+
+      // Bind Donor "Remove from Map" Button
+      document.querySelectorAll("[data-cancel-lot]").forEach(btn => {
+        btn.onclick = async () => {
+          const { error } = await sb
+            .from("surplus_listings")
+            .update({ status: "picked_up", quantity: 0 })
+            .eq("id", btn.dataset.cancelLot);
+          if (error) { flash(error.message); return; }
+          flash("Listing removed from the live map.");
+          await refreshData();
+        };
+      });
+
+      // Bind Donor "Release Uncollected Claim" Button (returns qty back to live map)
+      document.querySelectorAll("[data-release-claim]").forEach(btn => {
+        btn.onclick = async () => {
+          const c = claims.find(x => x.id === btn.dataset.releaseClaim);
+          if (!c) return;
+          const lot = listings.find(l => l.id === c.listing_id);
+          if (!lot) return;
+
+          const restoredQty = Number(lot.quantity || 0) + Number(c.claimed_quantity || 0);
+          const restoredKg = Number(lot.estimated_kg || 0) + Number(c.claimed_kg || 0);
+
+          const { error: delErr } = await sb.from("surplus_claims").delete().eq("id", c.id);
+          if (delErr) { flash(delErr.message); return; }
+
+          await sb.from("surplus_listings").update({
+            quantity: restoredQty,
+            estimated_kg: restoredKg,
+            status: "available"
+          }).eq("id", lot.id);
+
+          flash("Uncollected claim released — food is back on the live map!");
           await refreshData();
         };
       });
