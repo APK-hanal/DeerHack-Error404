@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Surplus Matcher — Kathmandu Food Rescue</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Cabinet Grotesk & Satoshi from Fontshare -->
   <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&f[]=satoshi@500,700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -16,13 +15,8 @@
       --black: #000000;
     }
 
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
 
     body {
       margin: 0;
@@ -39,33 +33,20 @@
       letter-spacing: -0.035em;
     }
 
-    /* 32px x 32px Radial Dot Pattern on Primary Yellow */
     .bg-dot-yellow {
       background-color: var(--yellow);
       background-image: radial-gradient(rgba(0, 0, 0, 0.1) 1.5px, transparent 1.5px);
       background-size: 32px 32px;
     }
 
-    /* Hollow Outlined Display Text */
     .text-stroke-black {
       color: transparent;
       -webkit-text-stroke: 2px var(--black);
     }
 
-    /* Neo-Brutalist Hard Shadows (0 Blur) */
-    .shadow-hard-4 {
-      box-shadow: 4px 4px 0px 0px var(--black);
-    }
+    .shadow-hard-4 { box-shadow: 4px 4px 0px 0px var(--black); }
+    .shadow-hard-8 { box-shadow: 8px 8px 0px 0px var(--black); }
 
-    .shadow-hard-8 {
-      box-shadow: 8px 8px 0px 0px var(--black);
-    }
-
-    .shadow-hard-12 {
-      box-shadow: 12px 12px 0px 0px var(--black);
-    }
-
-    /* Neo-Brutalist Interactive Push Button */
     .neo-btn {
       display: inline-flex;
       align-items: center;
@@ -101,7 +82,6 @@
       box-shadow: 4px 4px 0px 0px var(--black);
     }
 
-    /* Role Selection Card Hover Depress */
     .role-card {
       border: 2px solid var(--black);
       border-radius: 16px;
@@ -115,7 +95,6 @@
       box-shadow: 4px 4px 0px 0px var(--black);
     }
 
-    /* Marquee Animation */
     @keyframes marquee {
       0% { transform: translateX(0%); }
       100% { transform: translateX(-50%); }
@@ -130,14 +109,11 @@
 </head>
 <body>
 
-  <!-- 1. FIXED TOP NAVIGATION -->
+  <!-- FIXED TOP NAVIGATION -->
   <header class="fixed top-0 left-0 right-0 z-50 h-20 bg-[#ffe17c] border-b-2 border-black">
     <div class="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between">
-      
-      <!-- Top-Left Brand Logo -->
       <a href="#top" class="flex items-center gap-3 text-black no-underline group">
         <div class="w-10 h-10 bg-black border-2 border-black flex items-center justify-center shrink-0">
-          <!-- #ffe17c Bolt Icon -->
           <svg class="w-5 h-5 text-[#ffe17c]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M13 2L3 14h7v8l10-12h-7V2z"/>
           </svg>
@@ -145,22 +121,20 @@
         <span class="font-display text-xl sm:text-2xl tracking-tight uppercase">Surplus Matcher</span>
       </a>
 
-      <!-- Center Navigation Links (Desktop) -->
       <nav class="hidden md:flex items-center gap-8 font-bold text-sm">
         <a href="#about" class="text-black hover:underline underline-offset-4">Mission</a>
         <a href="#role-select" class="text-black hover:underline underline-offset-4">Donor or Receiver</a>
         <a href="#gallery" class="text-black hover:underline underline-offset-4">Feeding Gallery</a>
       </nav>
 
-      <!-- Top-Right Login / Register Button -->
       <a href="login.html" id="top-auth-btn" class="neo-btn neo-btn-sm bg-black text-white text-sm">
         Login / Register
       </a>
     </div>
   </header>
 
-  <!-- 2. HERO SECTION (CENTERED DESCRIPTION) -->
   <main id="top" class="pt-20">
+    <!-- HERO SECTION -->
     <section id="about" class="bg-dot-yellow border-b-2 border-black py-20 sm:py-28 px-5 sm:px-8">
       <div class="max-w-4xl mx-auto text-center">
         <div class="inline-block bg-white border-2 border-black rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider shadow-hard-4 mb-7">
@@ -172,7 +146,6 @@
           EVERY MEAL ROUTED.
         </h1>
 
-        <!-- Small Description Paragraph in the Middle -->
         <p class="max-w-2xl mx-auto text-base sm:text-xl text-black/90 leading-relaxed mb-10">
           Surplus Matcher connects hotels, bakeries, and banquet kitchens across Kathmandu with verified orphanages and community shelters—routing fresh surplus food before it expires.
         </p>
@@ -214,7 +187,7 @@
       </div>
     </div>
 
-    <!-- 3. DONOR OR RECEIVER SELECTION SECTION -->
+    <!-- DONOR OR RECEIVER SELECTION -->
     <section id="role-select" class="bg-white border-b-2 border-black py-20 sm:py-24 px-5 sm:px-8">
       <div class="max-w-5xl mx-auto">
         <div class="text-center max-w-2xl mx-auto mb-14">
@@ -230,7 +203,6 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <!-- DONOR CARD -->
           <div onclick="goToLogin('donor')" role="button" tabindex="0" class="role-card bg-[#ffe17c] p-8 sm:p-10 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-6">
@@ -252,7 +224,6 @@
             </div>
           </div>
 
-          <!-- RECEIVER CARD -->
           <div onclick="goToLogin('receiver')" role="button" tabindex="0" class="role-card bg-[#b7c6c2] p-8 sm:p-10 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-6">
@@ -277,7 +248,7 @@
       </div>
     </section>
 
-    <!-- 4. COMMUNITY FEEDING & ORPHANAGE GALLERY SECTION -->
+    <!-- COMMUNITY FEEDING GALLERY -->
     <section id="gallery" class="bg-[#171e19] border-b-2 border-black py-20 sm:py-24 px-5 sm:px-8 text-white">
       <div class="max-w-7xl mx-auto">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
@@ -294,10 +265,7 @@
           </p>
         </div>
 
-        <!-- 3-Column Neo-Brutalist Photo Gallery -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          
-          <!-- Gallery Item 1 -->
           <article class="bg-white text-black border-2 border-black rounded-2xl overflow-hidden shadow-hard-8">
             <div class="h-60 border-b-2 border-black overflow-hidden bg-[#b7c6c2]">
               <img
@@ -318,7 +286,6 @@
             </div>
           </article>
 
-          <!-- Gallery Item 2 -->
           <article class="bg-white text-black border-2 border-black rounded-2xl overflow-hidden shadow-hard-8">
             <div class="h-60 border-b-2 border-black overflow-hidden bg-[#ffe17c]">
               <img
@@ -339,7 +306,6 @@
             </div>
           </article>
 
-          <!-- Gallery Item 3 -->
           <article class="bg-white text-black border-2 border-black rounded-2xl overflow-hidden shadow-hard-8">
             <div class="h-60 border-b-2 border-black overflow-hidden bg-[#b7c6c2]">
               <img
@@ -359,12 +325,11 @@
               </p>
             </div>
           </article>
-
         </div>
       </div>
     </section>
 
-    <!-- 5. FINAL CTA & FOOTER -->
+    <!-- FINAL CTA -->
     <section class="bg-dot-yellow py-16 px-5 sm:px-8 border-b-2 border-black text-center">
       <div class="max-w-3xl mx-auto">
         <h2 class="text-4xl sm:text-5xl text-black mb-5">Ready to join the rescue network?</h2>
@@ -392,13 +357,11 @@
   <script>
     "use strict";
 
-    // Passes the user's selected role ('donor' or 'receiver') to login.html
     function goToLogin(role) {
       sessionStorage.setItem("surplus_selected_role", role);
       window.location.href = `login.html?role=${encodeURIComponent(role)}`;
     }
 
-    // Keyboard accessibility for Donor / Receiver cards
     document.querySelectorAll(".role-card").forEach((card, index) => {
       card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
