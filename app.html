@@ -43,29 +43,7 @@
     </div>
   </header>
 
-  <!-- PENDING ORGANIZATION APPROVAL GATE -->
-  <section id="pending-org-screen" class="hidden max-w-xl mx-auto my-14 px-5">
-    <div class="bg-white border-2 border-black rounded-2xl p-8 shadow-hard-8">
-      <span class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-1 text-xs font-bold uppercase mb-4">
-        Step 03 · Organization Vetting
-      </span>
-      <h1 class="text-3xl sm:text-4xl mb-3">Awaiting Organization Approval.</h1>
-      <p class="text-sm text-black/80 leading-relaxed mb-5">
-        Your email address is confirmed, and your registration is queued for credential review before you can post or claim food on the live Kathmandu map.
-      </p>
-      <div class="bg-[#b7c6c2] border-2 border-black rounded-xl p-4 mb-6 text-xs space-y-1">
-        <div><strong>Organization:</strong> <span id="pend-org"></span></div>
-        <div><strong>Role:</strong> <span id="pend-role" class="uppercase"></span></div>
-        <div><strong>PAN / NGO Reg No.:</strong> <span id="pend-reg" class="font-mono font-bold"></span></div>
-      </div>
-      <button id="btn-recheck-org" class="neo-btn neo-btn-sm w-full py-3 bg-black text-white text-sm">
-        Check Approval Status →
-      </button>
-    </div>
-  </section>
-
-  <!-- VERIFIED WORKSPACE -->
-  <main id="verified-workspace" class="hidden max-w-7xl mx-auto py-8 px-5 sm:px-8">
+  <main class="max-w-7xl mx-auto py-8 px-5 sm:px-8">
     <div id="flash" class="hidden mb-6 p-4 bg-[#b7c6c2] border-2 border-black rounded-xl font-bold text-sm shadow-hard-4"></div>
 
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -182,30 +160,16 @@
       }
 
       profile = prof;
+      document.getElementById("role-badge").textContent = `${profile.role} · Verified`;
       document.getElementById("org-label").textContent = profile.org_name;
-
-      // Enforce Admin Organization Vetting Gate
-      if (!profile.is_verified_org) {
-        document.getElementById("role-badge").textContent = `${profile.role} · Pending Approval`;
-        document.getElementById("pend-org").textContent = profile.org_name;
-        document.getElementById("pend-role").textContent = profile.role;
-        document.getElementById("pend-reg").textContent = profile.reg_number || "Not provided";
-        document.getElementById("pending-org-screen").classList.remove("hidden");
-        document.getElementById("verified-workspace").classList.add("hidden");
-        return;
-      }
-
-      document.getElementById("pending-org-screen").classList.add("hidden");
-      document.getElementById("verified-workspace").classList.remove("hidden");
-      document.getElementById("role-badge").textContent = `${profile.role} · Verified Org`;
-      document.getElementById("location-pill").textContent = `${profile.address} · ID: ${profile.reg_number || "Verified"}`;
+      document.getElementById("location-pill").textContent = profile.address;
 
       if (profile.role === "donor") {
         document.getElementById("donor-panel").classList.remove("hidden");
-        document.getElementById("workspace-kicker").textContent = "Verified Donor Operations";
+        document.getElementById("workspace-kicker").textContent = "Donor Operations";
         document.getElementById("claims-heading").textContent = "Verify Receiver Pickup Codes";
       } else {
-        document.getElementById("workspace-kicker").textContent = "Verified Receiver Dispatch";
+        document.getElementById("workspace-kicker").textContent = "Receiver Dispatch";
         document.getElementById("claims-heading").textContent = "My Pickup Codes";
       }
 
@@ -332,7 +296,6 @@
       await refreshData();
     };
 
-    document.getElementById("btn-recheck-org").onclick = () => init();
     document.getElementById("btn-logout").onclick = async () => {
       await sb.auth.signOut();
       window.location.href = "index.html";
