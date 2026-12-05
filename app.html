@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue Workspace — Surplus Matcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&f[]=satoshi@500,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style>
+    :root { --yellow: #ffe17c; --charcoal: #171e19; --sage: #b7c6c2; --white: #ffffff; --black: #000000; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f0; color: var(--black); font-family: 'Satoshi', sans-serif; font-weight: 500; }
+    h1, h2, h3, .font-display { font-family: 'Cabinet Grotesk', sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+    .shadow-hard-4 { box-shadow: 4px 4px 0px 0px #000; }
+    .shadow-hard-8 { box-shadow: 8px 8px 0px 0px #000; }
+    .neo-btn { display: inline-flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 10px; font-weight: 700; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .neo-btn-sm { padding: .45rem 1rem; box-shadow: 4px 4px 0 #000; }
+    .neo-btn-sm:hover { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+    .neo-input { width: 100%; height: 42px; padding: 0 12px; border: 2px solid #000; border-radius: 10px; background: #fff; outline: none; }
+    #map { height: 430px; width: 100%; }
+  </style>
+</head>
+<body>
+
+  <header class="sticky top-0 z-50 h-20 bg-[#ffe17c] border-b-2 border-black px-5 sm:px-8">
+    <div class="max-w-7xl mx-auto h-full flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-3 text-black no-underline">
+        <div class="w-10 h-10 bg-black flex items-center justify-center">
+          <svg class="w-5 h-5 text-[#ffe17c]" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7v8l10-12h-7V2z"/></svg>
+        </div>
+        <span class="font-display text-xl sm:text-2xl uppercase">Surplus Matcher</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <span id="role-badge" class="hidden sm:inline-block bg-white border-2 border-black px-3 py-1 text-xs font-bold uppercase"></span>
+        <span id="org-label" class="text-sm font-bold hidden md:inline"></span>
+        <button id="btn-logout" class="neo-btn neo-btn-sm bg-black text-white text-xs">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto py-8 px-5 sm:px-8">
+    <div id="flash" class="hidden mb-6 p-4 bg-[#b7c6c2] border-2 border-black rounded-xl font-bold text-sm shadow-hard-4"></div>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span id="workspace-kicker" class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-0.5 text-xs font-bold uppercase mb-2">Verified Network</span>
+        <h1 id="workspace-title" class="text-4xl sm:text-5xl">Kathmandu Live Rescue</h1>
+      </div>
+      <div class="text-sm font-bold bg-white border-2 border-black px-4 py-2 rounded-xl shadow-hard-4" id="location-pill">Loading...</div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-7 space-y-8">
+        <div class="bg-white border-2 border-black rounded-2xl overflow-hidden shadow-hard-8">
+          <div class="bg-[#171e19] text-white px-5 py-3.5 border-b-2 border-black flex justify-between items-center">
+            <span class="font-display text-lg">Live Kathmandu Valley Map</span>
+            <span id="available-count" class="bg-[#ffe17c] text-black px-2.5 py-0.5 text-xs font-bold rounded">0 Active</span>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <div class="bg-white border-2 border-black rounded-2xl p-6 shadow-hard-8">
+          <h2 class="text-2xl mb-4">Listed Surplus Food</h2>
+          <div id="listings-container" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-8">
+        <div id="donor-panel" class="hidden bg-[#ffe17c] border-2 border-black rounded-2xl p-6 shadow-hard-8">
+          <h2 class="text-2xl mb-1">Post Surplus Lot</h2>
+          <p class="text-xs font-bold text-black/75 mb-5">Publish available food to verified receivers nearby.</p>
+          <form id="post-form" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Food Item Title</label>
+              <input name="title" required class="neo-input" placeholder="e.g., Fresh sourdough loaves">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Category</label>
+                <select name="category" class="neo-input">
+                  <option value="prepared_meal">Prepared Meal</option>
+                  <option value="fresh_produce">Fresh Produce</option>
+                  <option value="bakery">Bakery</option>
+                  <option value="dairy">Dairy</option>
+                  <option value="packaged">Packaged</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Pickup Window (Hrs)</label>
+                <input name="hours" type="number" min="1" max="24" value="3" required class="neo-input">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Quantity</label>
+                <input name="quantity" type="number" step="0.5" min="0.5" value="10" required class="neo-input">
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Unit</label>
+                <select name="unit" class="neo-input">
+                  <option value="portions">Portions (0.4kg)</option>
+                  <option value="kg">Kilograms (kg)</option>
+                  <option value="trays">Trays (3kg)</option>
+                  <option value="loaves">Loaves (0.5kg)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="neo-btn neo-btn-sm w-full py-3 bg-black text-white text-sm mt-2">
+              Publish to Live Map →
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-[#b7c6c2] border-2 border-black rounded-2xl p-6 shadow-hard-8">
+          <h2 id="claims-heading" class="text-2xl mb-4">Active Claims &amp; Handovers</h2>
+          <div id="claims-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const CFG = window.SUPABASE_CONFIG || {};
+    const sb = window.supabase.createClient(CFG.url, CFG.anonKey);
+
+    const UNIT_KG = { kg: 1, portions: 0.4, trays: 3, loaves: 0.5 };
+    let profile = null;
+    let listings = [];
+    let claims = [];
+    let map = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function flash(msg) {
+      const el = document.getElementById("flash");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || !session.user || !session.user.email_confirmed_at) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+      if (!prof) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      profile = prof;
+      document.getElementById("role-badge").textContent = `${profile.role} · Verified`; document.getElementById("org-label").textContent = profile.org_name; document.getElementById("location-pill").textContent = `📍 ${profile.address}`;
+
+      if (profile.role === "donor") {
+        document.getElementById("donor-panel").classList.remove("hidden");
+        document.getElementById("workspace-kicker").textContent = "Donor Operations Console";
+        document.getElementById("claims-heading").textContent = "Verify Receiver Pickup Codes";
+      } else {
+        document.getElementById("workspace-kicker").textContent = "Receiver Dispatch Console";
+        document.getElementById("claims-heading").textContent = "My Pickup Codes";
+      }
+
+      await refreshData();
+    }
+
+    async function refreshData() {
+      const { data: lData } = await sb.from("surplus_listings").select("*").order("created_at", { ascending: false });
+      const { data: cData } = await sb.from("surplus_claims").select("*").order("created_at", { ascending: false });
+      listings = lData || [];
+      claims = cData || [];
+      renderAll();
+    }
+
+    function renderAll() {
+      const active = listings.filter(l => l.status === "available");
+      document.getElementById("available-count").textContent = `${active.length} Active`;  if (!map) { map = L.map("map").setView([27.7050, 85.3240], 12); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map); } map.eachLayer(layer => { if (layer instanceof L.CircleMarker) map.removeLayer(layer); }); active.forEach(item => { L.circleMarker([item.lat, item.lng], { radius: 10, fillColor: "#ffe17c", color: "#000000", weight: 3, fillOpacity: 1 }).addTo(map).bindPopup(`<strong>${esc(item.title)}</strong><br>${esc(item.donor_name)}<br>${item.quantity} ${esc(item.unit)} (${item.estimated_kg} kg)`);
+      });
+
+      const listEl = document.getElementById("listings-container");
+      listEl.innerHTML = listings.length === 0
+        ? `<p class="text-sm text-black/70">No surplus lots posted yet.</p>`
+        : listings.map(item => `
+          <div class="p-4 border-2 border-black rounded-xl ${item.status === "available" ? "bg-[#ffe17c]/35" : "bg-neutral-100"}">
+            <div class="flex justify-between items-start gap-2 mb-1">
+              <strong class="font-display text-xl">${esc(item.title)}</strong>
+              <span class="border-2 border-black px-2 py-0.5 text-xs font-bold uppercase ${item.status === "available" ? "bg-[#ffe17c]" : "bg-white"}">${esc(item.status)}</span>
+            </div>
+            <p class="text-xs font-bold text-black/75 mb-3">
+              ${esc(item.donor_name)} · ${esc(item.address)} ·${item.quantity} ${esc(item.unit)} (${item.estimated_kg} kg)
+            </p>
+            ${profile.role === "receiver" && item.status === "available" ? `
+              <button data-claim="${item.id}" class="neo-btn neo-btn-sm bg-black text-white text-xs">Claim Surplus Lot →</button>
+            ` : ""}
+          </div>
+        `).join("");
+
+      const claimsEl = document.getElementById("claims-container");
+      claimsEl.innerHTML = claims.length === 0
+        ? `<p class="text-sm font-bold text-black/75">No claims yet.</p>`
+        : claims.map(c => {
+          const lot = listings.find(l => l.id === c.listing_id);
+          return `
+            <div class="bg-white border-2 border-black rounded-xl p-4">
+              <div class="flex justify-between items-center mb-1">
+                <strong class="text-sm">${esc(lot?.title || "Surplus Lot")}</strong>
+                <span class="text-xs font-bold uppercase px-2 py-0.5 border border-black ${c.status === "picked_up" ? "bg-[#ffe17c]" : ""}">${esc(c.status)}</span>
+              </div>
+              <p class="text-xs text-black/70 mb-2">${profile.role === "donor" ? `Receiver: ${esc(c.receiver_name)}` : `Donor: ${esc(lot?.donor_name || "")}`}</p>
+              ${profile.role === "receiver" ? `
+                <div class="bg-[#ffe17c] border-2 border-black px-3 py-1.5 rounded-lg inline-block font-mono text-lg font-bold tracking-widest">
+                  CODE: ${esc(c.pickup_code)}
+                </div>
+              ` : (c.status === "pending" ? `
+                <form data-verify="${c.id}" data-lot="${c.listing_id}" class="flex gap-2 mt-2">
+                  <input name="code" maxlength="4" placeholder="4-digit code" required class="neo-input !h-9 !w-32 text-xs font-bold">
+                  <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">Confirm</button>
+                </form>
+              ` : "")}
+            </div>
+          `;
+        }).join("");
+
+      document.querySelectorAll("[data-claim]").forEach(btn => {
+        btn.onclick = async () => {
+          const listingId = btn.dataset.claim;
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          const { error } = await sb.from("surplus_claims").insert({
+            listing_id: listingId, receiver_id: profile.id, receiver_name: profile.org_name, pickup_code: code, status: "pending"
+          });
+          if (error) { flash(error.message); return; }
+          await sb.from("surplus_listings").update({ status: "claimed" }).eq("id", listingId);
+          flash(`Claimed! Show pickup code ${code} at the donor kitchen.`);
+          await refreshData();
+        };
+      });
+
+      document.querySelectorAll("[data-verify]").forEach(form => {
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const c = claims.find(x => x.id === form.dataset.verify);
+          if (!c || form.code.value.trim() !== c.pickup_code) { flash("Invalid 4-digit pickup code."); return; }
+          await sb.from("surplus_claims").update({ status: "picked_up" }).eq("id", c.id);
+          await sb.from("surplus_listings").update({ status: "picked_up" }).eq("id", form.dataset.lot);
+          flash("Handover verified and marked as picked up!");
+          await refreshData();
+        };
+      });
+    }
+
+    document.getElementById("post-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const qty = Number(fd.get("quantity"));
+      const unit = String(fd.get("unit"));
+      const hrs = Number(fd.get("hours"));
+      const { error } = await sb.from("surplus_listings").insert({
+        donor_id: profile.id,
+        donor_name: profile.org_name,
+        title: String(fd.get("title")).trim(),
+        category: String(fd.get("category")),
+        quantity: qty,
+        unit,
+        estimated_kg: qty * (UNIT_KG[unit] || 1),
+        address: profile.address,
+        lat: profile.lat,
+        lng: profile.lng,
+        expires_at: new Date(Date.now() + hrs * 3600000).toISOString(),
+        status: "available"
+      });
+      if (error) { flash(error.message); return; }
+      e.target.reset();
+      flash("Surplus lot published to live map!");
+      await refreshData();
+    };
+
+    document.getElementById("btn-logout").onclick = async () => {
+      await sb.auth.signOut();
+      window.location.href = "index.html";
+    };
+
+    init();
+  </script>
+</body>
+</html>
