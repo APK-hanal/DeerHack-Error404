@@ -37,7 +37,7 @@ Every day across the Kathmandu Valley, commercial kitchens and event venues disc
 | **Typography** | Fontshare (`Cabinet Grotesk` & `Satoshi`) | High-contrast Neo-Brutalist headings and clean body typography |
 | **Maps & Routing** | Leaflet.js (`v1.9.4`), OpenStreetMap, Browser Geolocation API, Google Maps Directions URL | Interactive Kathmandu map, live GPS pins, distance/ETA math, and turn-by-turn navigation |
 | **Backend & Database** | Supabase (PostgreSQL, Auth, Row Level Security, Realtime) | Email-verified role authentication, relational tables, RLS security, and live WebSocket sync |
-| **Demo Automation** | Python, Playwright, Edge-TTS, MoviePy (`make_demo_video.py`) | Automated 1080p browser walkthrough recording with synthesized narration |
+
 
 ---
 
