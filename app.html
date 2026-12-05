@@ -20,8 +20,9 @@
     .shadow-hard-4 { box-shadow: 4px 4px 0px 0px #000; }
     .shadow-hard-8 { box-shadow: 8px 8px 0px 0px #000; }
     .neo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border: 2px solid #000; border-radius: 10px; font-weight: 700; cursor: pointer; transition: transform .15s, box-shadow .15s; text-decoration: none; }
+    .neo-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
     .neo-btn-sm { padding: .45rem 1rem; box-shadow: 4px 4px 0 #000; }
-    .neo-btn-sm:hover { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+    .neo-btn-sm:hover:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
     .neo-input { width: 100%; height: 42px; padding: 0 12px; border: 2px solid #000; border-radius: 10px; background: #fff; outline: none; }
     .neo-input:focus { box-shadow: 3px 3px 0 #000; }
     .tag-pill { border: 2px solid #000; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; background: #fff; user-select: none; }
@@ -396,15 +397,17 @@
       subscribeRealtime();
 
       setInterval(() => {
+        let needsRefresh = false;
         document.querySelectorAll("[data-expires]").forEach(el => {
           const info = getExpiryInfo(el.dataset.expires);
           el.textContent = info.label;
           if (info.expired) {
-            el.className = "border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-neutral-300 text-black/70";
+            needsRefresh = true;
           } else if (info.urgent) {
             el.className = "border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-[#ff6b6b] text-black";
           }
         });
+        if (needsRefresh) renderAll();
       }, 1000);
     }
 
@@ -435,6 +438,7 @@
     }
 
     function renderAll() {
+      // 1. Live Impact Banner from picked_up claims
       const pickedUp = claims.filter(c => c.status === "picked_up");
       const totalKg = pickedUp.reduce((sum, c) => {
         const lot = listings.find(l => l.id === c.listing_id);
@@ -444,7 +448,10 @@
       document.getElementById("stat-meals").textContent = `${Math.round(totalKg * 2.5)} Meals`;
       document.getElementById("stat-co2").textContent = `${(totalKg * 2.5).toFixed(1)} kg CO₂e`;
 
-      const active = listings.filter(l => l.status === "available" && Number(l.quantity) > 0 && !getExpiryInfo(l.expires_at).expired);
+      // 2. Only show non-expired available lots on the map AND main list (hides expired clutter)
+      const active = listings.filter(
+        l => l.status === "available" && Number(l.quantity) > 0 && !getExpiryInfo(l.expires_at).expired
+      );
       document.getElementById("available-count").textContent = `${active.length} Active`;
 
       map.eachLayer(layer => {
@@ -465,35 +472,26 @@
         );
       });
 
-      const enriched = listings.map(item => {
+      // 3. Sort active lots closest-first
+      const enriched = active.map(item => {
         const dist = calcDistanceAndEta(profile.lat, profile.lng, item.lat, item.lng);
         const exp = getExpiryInfo(item.expires_at);
-        const isClaimable = item.status === "available" && Number(item.quantity) > 0 && !exp.expired;
-        return { ...item, _km: Number(dist.km), _kmText: dist.km, _etaMins: dist.etaMins, _exp: exp, _isClaimable: isClaimable };
-      });
-
-      enriched.sort((a, b) => {
-        if (a._isClaimable && !b._isClaimable) return -1;
-        if (!a._isClaimable && b._isClaimable) return 1;
-        return a._km - b._km;
-      });
+        const alreadyClaimedByMe = claims.some(
+          c => c.listing_id === item.id && c.receiver_id === profile.id && c.status === "pending"
+        );
+        return { ...item, _km: Number(dist.km), _kmText: dist.km, _etaMins: dist.etaMins, _exp: exp, _alreadyClaimedByMe: alreadyClaimedByMe };
+      }).sort((a, b) => a._km - b._km);
 
       const listEl = document.getElementById("listings-container");
       listEl.innerHTML = enriched.length === 0
-        ? `<p class="text-sm text-black/70">No surplus lots posted yet.</p>`
+        ? `<p class="text-sm text-black/70">No active surplus lots available right now.</p>`
         : enriched.map(item => {
           const dirUrl = buildDirectionsUrl(item.lat, item.lng);
           const tags = Array.isArray(item.tags) ? item.tags : [];
-          const expBg = item._exp.expired
-            ? "bg-neutral-300 text-black/70"
-            : (item._exp.urgent ? "bg-[#ff6b6b] text-black" : "bg-[#ffe17c] text-black");
-
-          const statusLabel = (item.status === "picked_up" && Number(item.quantity) === 0 && !claims.some(c => c.listing_id === item.id))
-            ? "removed"
-            : (item._exp.expired && item.status === "available" ? "expired" : item.status);
+          const expBg = item._exp.urgent ? "bg-[#ff6b6b] text-black" : "bg-[#ffe17c] text-black";
 
           return `
-            <div class="p-4 border-2 border-black rounded-xl ${item._isClaimable ? "bg-[#ffe17c]/30" : "bg-neutral-100 opacity-85"}">
+            <div class="p-4 border-2 border-black rounded-xl bg-[#ffe17c]/30">
               <div class="flex flex-wrap justify-between items-start gap-2 mb-1.5">
                 <strong class="font-display text-xl">${esc(item.title)}</strong>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -504,7 +502,7 @@
                     ${item._kmText} km · ~${item._etaMins} min
                   </span>
                   <span class="border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-white">
-                    ${esc(statusLabel)}
+                    available
                   </span>
                 </div>
               </div>
@@ -520,21 +518,23 @@
               ` : ""}
 
               <div class="flex flex-wrap items-center gap-2">
-                ${profile.role === "receiver" && item._isClaimable ? `
-                  <form data-split-claim="${item.id}" class="inline-flex items-center gap-1.5">
-                    <input name="claim_qty" type="number" step="1" min="1" max="${item.quantity}" value="${item.quantity}" required
-                      title="Quantity to claim (split or full)" class="neo-input !h-9 !w-20 text-xs font-bold text-center">
-                    <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">
-                      Claim ${esc(item.unit)} →
-                    </button>
-                  </form>
-                ` : ""}
+                ${profile.role === "receiver" ? (
+                  item._alreadyClaimedByMe
+                    ? `<span class="border-2 border-black bg-[#b7c6c2] px-3 py-1.5 rounded-lg text-xs font-bold">Already Claimed (Check Pickup Code →)</span>`
+                    : `<form data-split-claim="${item.id}" class="inline-flex items-center gap-1.5">
+                        <input name="claim_qty" type="number" step="1" min="1" max="${item.quantity}" value="${item.quantity}" required
+                          class="neo-input !h-9 !w-20 text-xs font-bold text-center">
+                        <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">
+                          Claim ${esc(item.unit)} →
+                        </button>
+                      </form>`
+                ) : ""}
 
                 <a href="${dirUrl}" target="_blank" rel="noopener" class="neo-btn neo-btn-sm bg-white text-black text-xs">
                   Google Maps Directions ↗
                 </a>
 
-                ${profile.role === "donor" && item.donor_id === profile.id && item.status === "available" ? `
+                ${profile.role === "donor" && item.donor_id === profile.id ? `
                   <button type="button" data-cancel-lot="${item.id}" class="neo-btn neo-btn-sm bg-[#ff6b6b] text-black text-xs">
                     Remove from Map
                   </button>
@@ -544,10 +544,19 @@
           `;
         }).join("");
 
+      // 4. Filter out expired/stale pending claims (auto-hides pending claims once food expires or after 45 mins)
+      const visibleClaims = claims.filter(c => {
+        if (c.status === "picked_up") return true;
+        const lot = listings.find(l => l.id === c.listing_id);
+        if (!lot || getExpiryInfo(lot.expires_at).expired) return false;
+        const ageMins = (Date.now() - new Date(c.created_at).getTime()) / 60000;
+        return ageMins <= 45;
+      });
+
       const claimsEl = document.getElementById("claims-container");
-      claimsEl.innerHTML = claims.length === 0
-        ? `<p class="text-sm font-bold text-black/75">No claims yet.</p>`
-        : claims.map(c => {
+      claimsEl.innerHTML = visibleClaims.length === 0
+        ? `<p class="text-sm font-bold text-black/75">No active claims.</p>`
+        : visibleClaims.map(c => {
           const lot = listings.find(l => l.id === c.listing_id);
           const dist = lot ? calcDistanceAndEta(profile.lat, profile.lng, lot.lat, lot.lng) : null;
           const dirUrl = lot ? buildDirectionsUrl(lot.lat, lot.lng) : "#";
@@ -575,6 +584,11 @@
                     </a>
                   ` : ""}
                 </div>
+                ${c.status === "pending" ? `
+                  <button type="button" data-release-claim="${c.id}" class="mt-2 text-[11px] font-bold underline text-black/75 cursor-pointer">
+                    Cancel my claim &amp; return food to map
+                  </button>
+                ` : ""}
               ` : (c.status === "pending" ? `
                 <div class="space-y-2 mt-2">
                   <form data-verify="${c.id}" data-lot="${c.listing_id}" class="flex gap-2">
@@ -596,58 +610,70 @@
           `;
         }).join("");
 
+      // 5. Anti-spam Claim Handler (1 pending claim per lot, max 3 active pending claims total)
       document.querySelectorAll("[data-split-claim]").forEach(form => {
         form.onsubmit = async (e) => {
           e.preventDefault();
-          const listingId = form.dataset.splitClaim;
-          const lot = listings.find(l => l.id === listingId);
-          if (!lot) return;
+          const btn = form.querySelector("button[type='submit']");
+          btn.disabled = true;
+          try {
+            const listingId = form.dataset.splitClaim;
+            const lot = listings.find(l => l.id === listingId);
+            if (!lot || getExpiryInfo(lot.expires_at).expired) {
+              flash("This lot has expired and can no longer be claimed.");
+              await refreshData();
+              return;
+            }
 
-          if (getExpiryInfo(lot.expires_at).expired) {
-            flash("This lot has expired and can no longer be claimed.");
+            const myActivePending = visibleClaims.filter(c => c.receiver_id === profile.id && c.status === "pending");
+            if (myActivePending.some(c => c.listing_id === listingId)) {
+              flash("You already have an active pickup code for this lot.");
+              return;
+            }
+            if (myActivePending.length >= 3) {
+              flash("Spam limit: Pick up or cancel your 3 active pending claims before claiming more.");
+              return;
+            }
+
+            const claimQty = Number(form.claim_qty.value);
+            const currentQty = Number(lot.quantity);
+            if (!claimQty || claimQty <= 0 || claimQty > currentQty) {
+              flash(`Enter a valid quantity between 1 and ${currentQty}.`);
+              return;
+            }
+
+            const ratio = claimQty / currentQty;
+            const claimedKg = Number((Number(lot.estimated_kg) * ratio).toFixed(2));
+            const remainingQty = Number((currentQty - claimQty).toFixed(2));
+            const remainingKg = Number((Number(lot.estimated_kg) - claimedKg).toFixed(2));
+            const code = String(Math.floor(1000 + Math.random() * 9000));
+
+            const { error } = await sb.from("surplus_claims").insert({
+              listing_id: listingId,
+              receiver_id: profile.id,
+              receiver_name: profile.org_name,
+              claimed_quantity: claimQty,
+              claimed_kg: claimedKg,
+              pickup_code: code,
+              status: "pending"
+            });
+            if (error) { flash(error.message); return; }
+
+            await sb.from("surplus_listings").update({
+              quantity: remainingQty,
+              estimated_kg: Math.max(0, remainingKg),
+              status: remainingQty <= 0 ? "claimed" : "available"
+            }).eq("id", listingId);
+
+            flash(`Claimed! Show pickup code ${code} within 45 minutes.`);
             await refreshData();
-            return;
+          } finally {
+            btn.disabled = false;
           }
-
-          const claimQty = Number(form.claim_qty.value);
-          const currentQty = Number(lot.quantity);
-          if (!claimQty || claimQty <= 0 || claimQty > currentQty) {
-            flash(`Enter a valid quantity between 1 and ${currentQty}.`);
-            return;
-          }
-
-          const ratio = claimQty / currentQty;
-          const claimedKg = Number((Number(lot.estimated_kg) * ratio).toFixed(2));
-          const remainingQty = Number((currentQty - claimQty).toFixed(2));
-          const remainingKg = Number((Number(lot.estimated_kg) - claimedKg).toFixed(2));
-          const code = String(Math.floor(1000 + Math.random() * 9000));
-
-          const { error } = await sb.from("surplus_claims").insert({
-            listing_id: listingId,
-            receiver_id: profile.id,
-            receiver_name: profile.org_name,
-            claimed_quantity: claimQty,
-            claimed_kg: claimedKg,
-            pickup_code: code,
-            status: "pending"
-          });
-          if (error) { flash(error.message); return; }
-
-          await sb.from("surplus_listings").update({
-            quantity: remainingQty,
-            estimated_kg: Math.max(0, remainingKg),
-            status: remainingQty <= 0 ? "claimed" : "available"
-          }).eq("id", listingId);
-
-          flash(
-            remainingQty > 0
-              ? `Split-claimed ${claimQty} ${lot.unit} (${remainingQty} ${lot.unit} still open for others)! Code: ${code}`
-              : `Full lot claimed! Show pickup code ${code} at the donor kitchen.`
-          );
-          await refreshData();
         };
       });
 
+      // 6. Verify Pickup Code
       document.querySelectorAll("[data-verify]").forEach(form => {
         form.onsubmit = async (e) => {
           e.preventDefault();
@@ -657,18 +683,17 @@
             return;
           }
           await sb.from("surplus_claims").update({ status: "picked_up" }).eq("id", c.id);
-
           const lot = listings.find(l => l.id === form.dataset.lot);
-          const otherPending = claims.some(x => x.listing_id === form.dataset.lot && x.id !== c.id && x.status === "pending");
+          const otherPending = visibleClaims.some(x => x.listing_id === form.dataset.lot && x.id !== c.id && x.status === "pending");
           if (lot && Number(lot.quantity) <= 0 && !otherPending) {
             await sb.from("surplus_listings").update({ status: "picked_up" }).eq("id", form.dataset.lot);
           }
-
           flash("Handover verified! Rescue receipt is ready to print.");
           await refreshData();
         };
       });
 
+      // 7. Donor Remove Lot
       document.querySelectorAll("[data-cancel-lot]").forEach(btn => {
         btn.onclick = async () => {
           const { error } = await sb
@@ -681,30 +706,30 @@
         };
       });
 
+      // 8. Release / Cancel Pending Claim
       document.querySelectorAll("[data-release-claim]").forEach(btn => {
         btn.onclick = async () => {
           const c = claims.find(x => x.id === btn.dataset.releaseClaim);
           if (!c) return;
           const lot = listings.find(l => l.id === c.listing_id);
-          if (!lot) return;
-
-          const restoredQty = Number(lot.quantity || 0) + Number(c.claimed_quantity || 0);
-          const restoredKg = Number(lot.estimated_kg || 0) + Number(c.claimed_kg || 0);
 
           const { error: delErr } = await sb.from("surplus_claims").delete().eq("id", c.id);
           if (delErr) { flash(delErr.message); return; }
 
-          await sb.from("surplus_listings").update({
-            quantity: restoredQty,
-            estimated_kg: restoredKg,
-            status: "available"
-          }).eq("id", lot.id);
+          if (lot && !getExpiryInfo(lot.expires_at).expired) {
+            await sb.from("surplus_listings").update({
+              quantity: Number(lot.quantity || 0) + Number(c.claimed_quantity || 0),
+              estimated_kg: Number(lot.estimated_kg || 0) + Number(c.claimed_kg || 0),
+              status: "available"
+            }).eq("id", lot.id);
+          }
 
-          flash("Uncollected claim released — food is back on the live map!");
+          flash("Claim cancelled — food returned to the live map.");
           await refreshData();
         };
       });
 
+      // 9. Print Receipt
       document.querySelectorAll("[data-receipt]").forEach(btn => {
         btn.onclick = () => openPrintableReceipt(btn.dataset.receipt);
       });
