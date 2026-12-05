@@ -49,5 +49,4 @@ Every day across the Kathmandu Valley, commercial kitchens and event venues disc
 ├── app.html              # Authenticated Donor & Receiver live rescue workspace
 ├── config.js             # Supabase project URL and public anon key configuration
 ├── logo.jpg              # Brand logo & browser tab favicon
-├── make_demo_video.py    # Automated demo video & voiceover generator
 └── README.md             # Project documentation & acknowledgments
