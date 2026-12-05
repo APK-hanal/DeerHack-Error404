@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&f[]=satoshi@500,700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <style>
     :root {
       --yellow: #ffe17c;
@@ -119,7 +120,6 @@
 </head>
 <body>
 
-  <!-- TOP NAVIGATION -->
   <header class="h-20 bg-[#ffe17c] border-b-2 border-black px-5 sm:px-8">
     <div class="max-w-7xl mx-auto h-full flex items-center justify-between">
       <a href="index.html" class="flex items-center gap-3 text-black no-underline">
@@ -137,23 +137,13 @@
     </div>
   </header>
 
-  <!-- MAIN AUTH & EMAIL VERIFICATION CONTAINER -->
   <main class="flex-1 flex items-center justify-center py-12 px-5">
     <div class="w-full max-w-lg bg-white border-2 border-black rounded-2xl p-7 sm:p-10 shadow-hard-8">
 
-      <!-- CONFIG WARNING (Shown only until Supabase keys are pasted) -->
-      <div id="config-banner" class="hidden mb-6 p-4 bg-[#ffe17c] border-2 border-black rounded-xl text-xs font-bold">
-        SETUP REQUIRED: Paste your <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> inside <code>login.html</code> to enable live authentication.
-      </div>
-
-      <!-- FLASH MESSAGE / ERROR BOX -->
       <div id="alert-box" class="hidden mb-6 p-4 border-2 border-black rounded-xl text-sm font-bold"></div>
 
-      <!-- ===============================================================
-           VIEW A: SIGN IN & REGISTER FORM
-           =============================================================== -->
+      <!-- SIGN IN & REGISTER FORM -->
       <div id="auth-section">
-        <!-- Mode Switch Tabs -->
         <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#171e19] border-2 border-black rounded-xl mb-7">
           <button type="button" id="tab-signin" class="py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black">
             Sign In
@@ -169,7 +159,6 @@
         </div>
 
         <form id="auth-form" class="space-y-4">
-          <!-- Role Selector (Shown on Register, or pre-selected from Home Page) -->
           <div id="role-group" class="hidden">
             <label class="block text-xs font-bold uppercase tracking-wider mb-2">1. Select Your Role</label>
             <div class="grid grid-cols-2 gap-3">
@@ -184,7 +173,6 @@
             </div>
           </div>
 
-          <!-- Organization Name & Neighborhood (Register Only) -->
           <div id="signup-fields" class="hidden space-y-4">
             <div>
               <label for="org_name" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Organization Name</label>
@@ -222,9 +210,7 @@
         </form>
       </div>
 
-      <!-- ===============================================================
-           VIEW B: EMAIL VERIFICATION GATE (Blocks access until confirmed)
-           =============================================================== -->
+      <!-- EMAIL VERIFICATION GATE -->
       <div id="verify-section" class="hidden">
         <div class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-1 text-xs font-bold uppercase tracking-wider mb-4">
           Step 02 · Email Confirmation
@@ -254,17 +240,10 @@
   <script>
     "use strict";
 
-    // =========================================================================
-    // 1. SUPABASE CONFIGURATION (Paste your Project URL & Anon Key here)
-    // =========================================================================
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-    const WORKSPACE_PAGE = "app.html"; // Final page with Map & Listed Items
+    const CFG = window.SUPABASE_CONFIG || {};
+    const sb = window.supabase.createClient(CFG.url, CFG.anonKey);
+    const WORKSPACE_PAGE = "app.html";
 
-    const isConfigured = SUPABASE_URL.startsWith("http") && !SUPABASE_URL.includes("YOUR_");
-    const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-    // Read role passed from index.html (?role=donor or ?role=receiver)
     const params = new URLSearchParams(window.location.search);
     const urlRole = params.get("role");
     const storedRole = sessionStorage.getItem("surplus_selected_role");
@@ -276,13 +255,8 @@
     let pendingEmail = "";
 
     const alertBox = document.getElementById("alert-box");
-    const configBanner = document.getElementById("config-banner");
     const authSection = document.getElementById("auth-section");
     const verifySection = document.getElementById("verify-section");
-
-    if (!isConfigured) {
-      configBanner.classList.remove("hidden");
-    }
 
     function showAlert(msg, type = "info") {
       if (!msg) {
@@ -344,20 +318,13 @@
       verifySection.classList.remove("hidden");
     }
 
-    // Tab & Role Switch Handlers
     document.getElementById("tab-signin").onclick = () => { mode = "signin"; showAlert(null); updateUI(); };
     document.getElementById("tab-signup").onclick = () => { mode = "signup"; showAlert(null); updateUI(); };
     document.getElementById("role-donor").onclick = () => { selectedRole = "donor"; sessionStorage.setItem("surplus_selected_role", "donor"); updateUI(); };
     document.getElementById("role-receiver").onclick = () => { selectedRole = "receiver"; sessionStorage.setItem("surplus_selected_role", "receiver"); updateUI(); };
 
-    // Handle Form Submission (Sign Up or Sign In)
     document.getElementById("auth-form").onsubmit = async (e) => {
       e.preventDefault();
-      if (!sb) {
-        showAlert("Please add your SUPABASE_URL and SUPABASE_ANON_KEY in login.html first.", "error");
-        return;
-      }
-
       const fd = new FormData(e.target);
       const email = String(fd.get("email")).trim();
       const password = String(fd.get("password"));
@@ -390,7 +357,6 @@
             return;
           }
 
-          // If Supabase returned a confirmed user immediately (e.g. confirm email disabled), redirect
           if (data.user && data.user.email_confirmed_at) {
             window.location.href = WORKSPACE_PAGE;
             return;
@@ -406,7 +372,6 @@
             return;
           }
 
-          // Enforce email confirmation gate before letting user into the map/workspace
           if (!data.user.email_confirmed_at) {
             const roleMeta = data.user.user_metadata?.role || selectedRole;
             showAlert("Your email is not verified yet. Click the link sent to your inbox.", "error");
@@ -421,9 +386,7 @@
       }
     };
 
-    // Check Verification Status Button
     document.getElementById("btn-check-verified").onclick = async () => {
-      if (!sb) return;
       await sb.auth.refreshSession();
       const { data: { user } } = await sb.auth.getUser();
       if (user && user.email_confirmed_at) {
@@ -433,9 +396,8 @@
       }
     };
 
-    // Resend Confirmation Email Button
     document.getElementById("btn-resend").onclick = async () => {
-      if (!sb || !pendingEmail) return;
+      if (!pendingEmail) return;
       const { error } = await sb.auth.resend({
         type: "signup",
         email: pendingEmail,
@@ -445,17 +407,14 @@
       else showAlert("Verification email resent to " + pendingEmail);
     };
 
-    // Switch Account Button
     document.getElementById("btn-use-another").onclick = async () => {
-      if (sb) await sb.auth.signOut();
+      await sb.auth.signOut();
       verifySection.classList.add("hidden");
       authSection.classList.remove("hidden");
       showAlert(null);
     };
 
-    // Auto-redirect if user is already signed in AND email-verified
     (async function checkExistingSession() {
-      if (!sb) return;
       const { data: { session } } = await sb.auth.getSession();
       if (session?.user?.email_confirmed_at) {
         window.location.href = WORKSPACE_PAGE;
