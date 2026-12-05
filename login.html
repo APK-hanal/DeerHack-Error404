@@ -9,112 +9,36 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style>
-    :root {
-      --yellow: #ffe17c;
-      --charcoal: #171e19;
-      --sage: #b7c6c2;
-      --white: #ffffff;
-      --black: #000000;
-    }
-
+    :root { --yellow: #ffe17c; --charcoal: #171e19; --sage: #b7c6c2; --white: #ffffff; --black: #000000; }
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: var(--yellow);
+      margin: 0; min-height: 100vh; background-color: var(--yellow);
       background-image: radial-gradient(rgba(0, 0, 0, 0.1) 1.5px, transparent 1.5px);
-      background-size: 32px 32px;
-      color: var(--black);
-      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-weight: 500;
-      display: flex;
-      flex-direction: column;
+      background-size: 32px 32px; color: var(--black);
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 500;
+      display: flex; flex-direction: column;
     }
-
-    h1, h2, h3, .font-display {
-      font-family: 'Cabinet Grotesk', sans-serif;
-      font-weight: 800;
-      letter-spacing: -0.035em;
-    }
-
+    h1, h2, h3, .font-display { font-family: 'Cabinet Grotesk', sans-serif; font-weight: 800; letter-spacing: -0.035em; }
     .shadow-hard-4 { box-shadow: 4px 4px 0px 0px var(--black); }
     .shadow-hard-8 { box-shadow: 8px 8px 0px 0px var(--black); }
-
     .neo-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      border: 2px solid var(--black);
-      border-radius: 10px;
-      font-family: 'Satoshi', sans-serif;
-      font-weight: 700;
-      transition: transform 0.16s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.16s ease, background-color 0.16s ease;
-      cursor: pointer;
-      text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      border: 2px solid var(--black); border-radius: 10px; font-weight: 700;
+      transition: transform 0.16s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.16s ease;
+      cursor: pointer; text-decoration: none;
     }
-
-    .neo-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none !important;
-    }
-
-    .neo-btn-sm {
-      padding: 0.55rem 1.15rem;
-      box-shadow: 4px 4px 0px 0px var(--black);
-    }
-
-    .neo-btn-sm:hover:not(:disabled) {
-      transform: translate(4px, 4px);
-      box-shadow: 0px 0px 0px 0px var(--black);
-    }
-
-    .neo-btn-lg {
-      width: 100%;
-      padding: 0.95rem 1.5rem;
-      border-radius: 12px;
-      box-shadow: 6px 6px 0px 0px var(--black);
-    }
-
-    .neo-btn-lg:hover:not(:disabled) {
-      transform: translate(3px, 3px);
-      box-shadow: 3px 3px 0px 0px var(--black);
-    }
-
+    .neo-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    .neo-btn-sm { padding: 0.55rem 1.15rem; box-shadow: 4px 4px 0px 0px var(--black); }
+    .neo-btn-sm:hover:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0px 0px 0px 0px var(--black); }
+    .neo-btn-lg { width: 100%; padding: 0.95rem 1.5rem; border-radius: 12px; box-shadow: 6px 6px 0px 0px var(--black); }
+    .neo-btn-lg:hover:not(:disabled) { transform: translate(3px, 3px); box-shadow: 3px 3px 0px 0px var(--black); }
     .neo-input {
-      width: 100%;
-      height: 46px;
-      padding: 0 14px;
-      border: 2px solid var(--black);
-      border-radius: 10px;
-      background: var(--white);
-      color: var(--black);
-      font-size: 14px;
-      font-weight: 500;
-      outline: none;
-      transition: box-shadow 0.15s ease;
+      width: 100%; height: 46px; padding: 0 14px; border: 2px solid var(--black);
+      border-radius: 10px; background: var(--white); color: var(--black); font-size: 14px; outline: none;
     }
-
-    .neo-input:focus {
-      box-shadow: 4px 4px 0px 0px var(--black);
-    }
-
-    .role-pill {
-      border: 2px solid var(--black);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: left;
-      cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-    }
-
-    .role-pill.active {
-      box-shadow: 4px 4px 0px 0px var(--black);
-      transform: translate(-2px, -2px);
-    }
-
+    .neo-input:focus { box-shadow: 4px 4px 0px 0px var(--black); }
+    .role-pill { border: 2px solid var(--black); border-radius: 12px; padding: 14px; text-align: left; cursor: pointer; }
+    .role-pill.active { box-shadow: 4px 4px 0px 0px var(--black); transform: translate(-2px, -2px); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -124,16 +48,11 @@
     <div class="max-w-7xl mx-auto h-full flex items-center justify-between">
       <a href="index.html" class="flex items-center gap-3 text-black no-underline">
         <div class="w-10 h-10 bg-black border-2 border-black flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-[#ffe17c]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M13 2L3 14h7v8l10-12h-7V2z"/>
-          </svg>
+          <svg class="w-5 h-5 text-[#ffe17c]" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7v8l10-12h-7V2z"/></svg>
         </div>
         <span class="font-display text-xl sm:text-2xl tracking-tight uppercase">Surplus Matcher</span>
       </a>
-
-      <a href="index.html" class="neo-btn neo-btn-sm bg-white text-black text-sm">
-        ← Back to Home
-      </a>
+      <a href="index.html" class="neo-btn neo-btn-sm bg-white text-black text-sm">← Back to Home</a>
     </div>
   </header>
 
@@ -142,15 +61,10 @@
 
       <div id="alert-box" class="hidden mb-6 p-4 border-2 border-black rounded-xl text-sm font-bold"></div>
 
-      <!-- SIGN IN & REGISTER FORM -->
       <div id="auth-section">
         <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#171e19] border-2 border-black rounded-xl mb-7">
-          <button type="button" id="tab-signin" class="py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black">
-            Sign In
-          </button>
-          <button type="button" id="tab-signup" class="py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent">
-            Create Account
-          </button>
+          <button type="button" id="tab-signin" class="py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black">Sign In</button>
+          <button type="button" id="tab-signup" class="py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent">Create Account</button>
         </div>
 
         <div class="mb-6">
@@ -177,6 +91,11 @@
             <div>
               <label for="org_name" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Organization Name</label>
               <input id="org_name" name="org_name" class="neo-input" placeholder="e.g., Patan Community Kitchen">
+            </div>
+
+            <div>
+              <label for="reg_number" class="block text-xs font-bold uppercase tracking-wider mb-1.5">PAN / SWC / NGO Registration No.</label>
+              <input id="reg_number" name="reg_number" class="neo-input" placeholder="e.g., PAN-604928114 or SWC-41209">
             </div>
 
             <div>
@@ -210,7 +129,6 @@
         </form>
       </div>
 
-      <!-- EMAIL VERIFICATION GATE -->
       <div id="verify-section" class="hidden">
         <div class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-1 text-xs font-bold uppercase tracking-wider mb-4">
           Step 02 · Email Confirmation
@@ -259,10 +177,7 @@
     const verifySection = document.getElementById("verify-section");
 
     function showAlert(msg, type = "info") {
-      if (!msg) {
-        alertBox.classList.add("hidden");
-        return;
-      }
+      if (!msg) { alertBox.classList.add("hidden"); return; }
       alertBox.textContent = msg;
       alertBox.className = "mb-6 p-4 border-2 border-black rounded-xl text-sm font-bold " +
         (type === "error" ? "bg-[#ff9b9b] text-black" : "bg-[#b7c6c2] text-black");
@@ -278,6 +193,7 @@
       const sub = document.getElementById("form-sub");
       const submitBtn = document.getElementById("submit-btn");
       const orgInput = document.getElementById("org_name");
+      const regInput = document.getElementById("reg_number");
 
       if (mode === "signup") {
         tabSignup.className = "py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black";
@@ -285,8 +201,9 @@
         roleGroup.classList.remove("hidden");
         signupFields.classList.remove("hidden");
         orgInput.required = true;
+        regInput.required = true;
         heading.textContent = "Create Account.";
-        sub.textContent = "Register as a Donor or Receiver. Email confirmation is required.";
+        sub.textContent = "Register with your PAN / NGO ID. Email & organization verification required.";
         submitBtn.textContent = `Register as ${selectedRole === "donor" ? "Donor" : "Receiver"} →`;
       } else {
         tabSignin.className = "py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black";
@@ -294,6 +211,7 @@
         roleGroup.classList.add("hidden");
         signupFields.classList.add("hidden");
         orgInput.required = false;
+        regInput.required = false;
         heading.textContent = "Welcome Back.";
         sub.textContent = "Sign in with your verified organization email to enter the rescue map.";
         submitBtn.textContent = "Sign In to Workspace →";
@@ -335,6 +253,7 @@
       try {
         if (mode === "signup") {
           const org_name = String(fd.get("org_name")).trim();
+          const reg_number = String(fd.get("reg_number")).trim();
           const [address, latStr, lngStr] = String(fd.get("neighborhood")).split("|");
 
           const { data, error } = await sb.auth.signUp({
@@ -345,6 +264,7 @@
               data: {
                 org_name,
                 role: selectedRole,
+                reg_number,
                 address,
                 lat: parseFloat(latStr),
                 lng: parseFloat(lngStr)
@@ -352,25 +272,14 @@
             }
           });
 
-          if (error) {
-            showAlert(error.message, "error");
-            return;
-          }
-
-          if (data.user && data.user.email_confirmed_at) {
-            window.location.href = WORKSPACE_PAGE;
-            return;
-          }
+          if (error) { showAlert(error.message, "error"); return; }
+          if (data.user && data.user.email_confirmed_at) { window.location.href = WORKSPACE_PAGE; return; }
 
           showAlert("Confirmation link sent! Please check your email inbox.");
           showVerifyGate(email, selectedRole);
         } else {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
-
-          if (error) {
-            showAlert(error.message, "error");
-            return;
-          }
+          if (error) { showAlert(error.message, "error"); return; }
 
           if (!data.user.email_confirmed_at) {
             const roleMeta = data.user.user_metadata?.role || selectedRole;
@@ -389,11 +298,8 @@
     document.getElementById("btn-check-verified").onclick = async () => {
       await sb.auth.refreshSession();
       const { data: { user } } = await sb.auth.getUser();
-      if (user && user.email_confirmed_at) {
-        window.location.href = WORKSPACE_PAGE;
-      } else {
-        showAlert("Not verified yet. Open the confirmation email from Supabase, click the link, then click again.", "error");
-      }
+      if (user && user.email_confirmed_at) window.location.href = WORKSPACE_PAGE;
+      else showAlert("Not verified yet. Open the confirmation email from Supabase, click the link, then click again.", "error");
     };
 
     document.getElementById("btn-resend").onclick = async () => {
@@ -416,11 +322,8 @@
 
     (async function checkExistingSession() {
       const { data: { session } } = await sb.auth.getSession();
-      if (session?.user?.email_confirmed_at) {
-        window.location.href = WORKSPACE_PAGE;
-      } else if (session?.user && !session.user.email_confirmed_at) {
-        showVerifyGate(session.user.email, session.user.user_metadata?.role);
-      }
+      if (session?.user?.email_confirmed_at) window.location.href = WORKSPACE_PAGE;
+      else if (session?.user && !session.user.email_confirmed_at) showVerifyGate(session.user.email, session.user.user_metadata?.role);
     })();
 
     updateUI();
