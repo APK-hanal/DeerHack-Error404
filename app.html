@@ -22,12 +22,11 @@
     .neo-btn-sm:hover { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
     .neo-input { width: 100%; height: 42px; padding: 0 12px; border: 2px solid #000; border-radius: 10px; background: #fff; outline: none; }
     .neo-input:focus { box-shadow: 3px 3px 0 #000; }
-    #map { height: 440px; width: 100%; z-index: 10; }
+    .tag-pill { border: 2px solid #000; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; background: #fff; user-select: none; }
+    .tag-pill.active { background: #171e19; color: #ffe17c; }
+    #map { height: 430px; width: 100%; z-index: 10; }
     .hidden { display: none !important; }
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.25); }
-    }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.25); } }
     .live-dot { animation: pulse-dot 1.6s infinite; }
   </style>
 </head>
@@ -43,8 +42,7 @@
       </a>
       <div class="flex items-center gap-3">
         <span id="realtime-badge" class="hidden sm:inline-flex items-center gap-1.5 bg-[#171e19] text-[#ffe17c] border-2 border-black px-3 py-1 text-xs font-bold uppercase rounded-full">
-          <span class="w-2 h-2 rounded-full bg-[#ffe17c] live-dot"></span>
-          Live Sync
+          <span class="w-2 h-2 rounded-full bg-[#ffe17c] live-dot"></span>Live Sync
         </span>
         <span id="role-badge" class="hidden sm:inline-block bg-white border-2 border-black px-3 py-1 text-xs font-bold uppercase"></span>
         <span id="org-label" class="text-sm font-bold hidden md:inline"></span>
@@ -56,27 +54,50 @@
   <main class="max-w-7xl mx-auto py-8 px-5 sm:px-8">
     <div id="flash" class="hidden mb-6 p-4 bg-[#b7c6c2] border-2 border-black rounded-xl font-bold text-sm shadow-hard-4"></div>
 
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+    <!-- HEADER + LIVE IMPACT ANALYTICS BANNER (FEATURE #8) -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
       <div>
         <span id="workspace-kicker" class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-0.5 text-xs font-bold uppercase mb-2">Verified Network</span>
         <h1 id="workspace-title" class="text-4xl sm:text-5xl">Kathmandu Live Rescue</h1>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-update-my-gps" type="button" class="neo-btn neo-btn-sm bg-[#b7c6c2] text-black text-xs">
-          Use Live GPS
-        </button>
+        <button id="btn-update-my-gps" type="button" class="neo-btn neo-btn-sm bg-[#b7c6c2] text-black text-xs">Use Live GPS</button>
         <div class="text-sm font-bold bg-white border-2 border-black px-4 py-2 rounded-xl shadow-hard-4" id="location-pill">Loading...</div>
       </div>
     </div>
 
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div class="bg-[#171e19] text-white border-2 border-black rounded-2xl p-4 shadow-hard-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#b7c6c2]">Total Meals Rescued</span>
+          <div id="stat-meals" class="font-display text-3xl text-[#ffe17c] mt-0.5">0 Meals</div>
+        </div>
+        <span class="bg-[#ffe17c] text-black font-display text-xs px-2.5 py-1 border border-black uppercase">Verified</span>
+      </div>
+      <div class="bg-white border-2 border-black rounded-2xl p-4 shadow-hard-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-black/65">Food Diverted from Waste</span>
+          <div id="stat-kg" class="font-display text-3xl text-black mt-0.5">0.0 kg</div>
+        </div>
+        <span class="bg-[#b7c6c2] text-black font-display text-xs px-2.5 py-1 border border-black uppercase">Net Mass</span>
+      </div>
+      <div class="bg-[#b7c6c2] border-2 border-black rounded-2xl p-4 shadow-hard-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-black/75">CO₂ Emissions Prevented</span>
+          <div id="stat-co2" class="font-display text-3xl text-black mt-0.5">0.0 kg CO₂e</div>
+        </div>
+        <span class="bg-white text-black font-display text-xs px-2.5 py-1 border border-black uppercase">Climate</span>
+      </div>
+    </section>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <!-- LEFT 7 COLS: LIVE MAP & DISTANCE-SORTED LISTINGS -->
+      <!-- LEFT 7 COLS: LIVE MAP & EXPIRY/TAG/SPLIT LISTINGS -->
       <div class="lg:col-span-7 space-y-8">
         <div class="bg-white border-2 border-black rounded-2xl overflow-hidden shadow-hard-8">
           <div class="bg-[#171e19] text-white px-5 py-3.5 border-b-2 border-black flex flex-wrap justify-between items-center gap-2">
             <div>
               <span class="font-display text-lg">Live Kathmandu Valley Map</span>
-              <span id="map-hint" class="block text-[11px] text-[#b7c6c2]">Blue dot = Your base · Yellow pins = Active surplus lots</span>
+              <span id="map-hint" class="block text-[11px] text-[#b7c6c2]">Blue dot = Your base · Yellow pins = Active non-expired lots</span>
             </div>
             <span id="available-count" class="bg-[#ffe17c] text-black px-2.5 py-0.5 text-xs font-bold rounded">0 Active</span>
           </div>
@@ -84,19 +105,19 @@
         </div>
 
         <div class="bg-white border-2 border-black rounded-2xl p-6 shadow-hard-8">
-          <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-2xl">Listed Surplus Food</h2>
-            <span id="sort-label" class="text-xs font-bold uppercase bg-[#ffe17c] border border-black px-2.5 py-0.5 rounded">Sorted: Closest First</span>
+            <span class="text-xs font-bold uppercase bg-[#ffe17c] border border-black px-2.5 py-0.5 rounded">Closest &amp; Safe First</span>
           </div>
           <div id="listings-container" class="space-y-4"></div>
         </div>
       </div>
 
-      <!-- RIGHT 5 COLS: DONOR PIN + POST FORM & LIVE CLAIMS / DIRECTIONS -->
+      <!-- RIGHT 5 COLS: DONOR POST (WITH TAGS) & CLAIMS / RECEIPTS -->
       <div class="lg:col-span-5 space-y-8">
         <div id="donor-panel" class="hidden bg-[#ffe17c] border-2 border-black rounded-2xl p-6 shadow-hard-8">
           <h2 class="text-2xl mb-1">Post Surplus Lot</h2>
-          <p class="text-xs font-bold text-black/75 mb-4">Click anywhere on the map to move your exact pickup pin.</p>
+          <p class="text-xs font-bold text-black/75 mb-4">Click the map to set pickup pin. Receivers can claim full or split portions.</p>
           <form id="post-form" class="space-y-3.5">
             <div>
               <label class="block text-xs font-bold uppercase mb-1">Food Item Title</label>
@@ -114,14 +135,14 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-bold uppercase mb-1">Pickup Window (Hrs)</label>
-                <input name="hours" type="number" min="1" max="24" value="3" required class="neo-input">
+                <label class="block text-xs font-bold uppercase mb-1">Safe Pickup Window (Hrs)</label>
+                <input name="hours" type="number" step="0.5" min="0.5" max="24" value="3" required class="neo-input">
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold uppercase mb-1">Quantity</label>
-                <input name="quantity" type="number" step="0.5" min="0.5" value="10" required class="neo-input">
+                <label class="block text-xs font-bold uppercase mb-1">Total Quantity</label>
+                <input name="quantity" type="number" step="1" min="1" value="20" required class="neo-input">
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase mb-1">Unit</label>
@@ -134,13 +155,23 @@
               </div>
             </div>
 
+            <!-- DIETARY, ALLERGEN & PACKAGING TAGS (FEATURE #6) -->
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1.5">Dietary, Storage &amp; Packaging Tags</label>
+              <div id="donor-tag-picker" class="flex flex-wrap gap-1.5">
+                <button type="button" data-tag="Vegetarian" class="tag-pill">Vegetarian</button>
+                <button type="button" data-tag="Halal" class="tag-pill">Halal</button>
+                <button type="button" data-tag="Requires Refrigeration" class="tag-pill">Requires Refrigeration</button>
+                <button type="button" data-tag="Allergen: Nuts/Dairy" class="tag-pill">Allergen: Nuts/Dairy</button>
+                <button type="button" data-tag="Bring Own Containers" class="tag-pill">Bring Own Containers</button>
+              </div>
+            </div>
+
             <!-- INTERACTIVE PICKUP PIN COORDINATES -->
             <div class="bg-white border-2 border-black rounded-xl p-3 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase">Pickup Pin Location</span>
-                <button type="button" id="btn-pin-gps" class="text-[11px] font-bold underline cursor-pointer">
-                  Drop Pin at My GPS
-                </button>
+                <button type="button" id="btn-pin-gps" class="text-[11px] font-bold underline cursor-pointer">Drop Pin at My GPS</button>
               </div>
               <input id="pin-address" name="address" required class="neo-input !h-9 text-xs" placeholder="Landmark / Street Address">
               <div class="flex items-center justify-between text-[11px] font-mono text-black/75">
@@ -156,7 +187,7 @@
         </div>
 
         <div class="bg-[#b7c6c2] border-2 border-black rounded-2xl p-6 shadow-hard-8">
-          <h2 id="claims-heading" class="text-2xl mb-4">Active Claims &amp; Handovers</h2>
+          <h2 id="claims-heading" class="text-2xl mb-4">Active Claims &amp; Handover Receipts</h2>
           <div id="claims-container" class="space-y-3"></div>
         </div>
       </div>
@@ -177,6 +208,7 @@
     let userMarker = null;
     let draftPinMarker = null;
     let selectedPin = { lat: 27.7172, lng: 85.3240 };
+    const selectedTags = new Set();
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -190,43 +222,107 @@
       el.classList.remove("hidden");
     }
 
-    // Haversine GPS Distance (km) & Kathmandu Valley ETA (mins at ~22 km/h)
+    // Live Expiry Countdown Helper (Feature #5)
+    function getExpiryInfo(expiresAt) {
+      const msLeft = new Date(expiresAt).getTime() - Date.now();
+      if (msLeft <= 0) return { expired: true, urgent: false, label: "EXPIRED · UNSAFE" };
+      const totalSecs = Math.floor(msLeft / 1000);
+      const hrs = Math.floor(totalSecs / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+      const urgent = msLeft < 45 * 60 * 1000;
+      const label = hrs > 0
+        ? `EXPIRES IN ${hrs}H ${String(mins).padStart(2, "0")}M`
+        : `EXPIRES IN ${mins}M ${String(secs).padStart(2, "0")}S`;
+      return { expired: false, urgent, label };
+    }
+
     function calcDistanceAndEta(lat1, lng1, lat2, lng2) {
       const toRad = d => (d * Math.PI) / 180;
       const R = 6371;
       const dLat = toRad(lat2 - lat1);
       const dLng = toRad(lng2 - lng1);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
       const straightKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      const roadKm = Math.max(0.2, straightKm * 1.3); // Kathmandu road winding factor
+      const roadKm = Math.max(0.2, straightKm * 1.3);
       const etaMins = Math.max(3, Math.round((roadKm / 22) * 60));
       return { km: roadKm.toFixed(1), etaMins };
     }
 
-    // Turn-by-turn Google Maps URL from Receiver's base to Donor's pickup pin
     function buildDirectionsUrl(destLat, destLng) {
       const base = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destLat + "," + destLng)}&travelmode=driving`;
-      if (profile && profile.lat && profile.lng) {
-        return `${base}&origin=${encodeURIComponent(profile.lat + "," + profile.lng)}`;
-      }
-      return base;
+      return (profile && profile.lat && profile.lng)
+        ? `${base}&origin=${encodeURIComponent(profile.lat + "," + profile.lng)}`
+        : base;
     }
+
+    // Printable Digital Handover Receipt Generator (Feature #9)
+    function openPrintableReceipt(claimId) {
+      const c = claims.find(x => x.id === claimId);
+      if (!c) return;
+      const lot = listings.find(l => l.id === c.listing_id) || {};
+      const qty = c.claimed_quantity ?? lot.quantity ?? 0;
+      const kg = Number(c.claimed_kg ?? lot.estimated_kg ?? 0).toFixed(1);
+      const meals = Math.round(Number(kg) * 2.5);
+      const co2 = (Number(kg) * 2.5).toFixed(1);
+      const win = window.open("", "_blank", "width=640,height=780");
+      if (!win) { flash("Allow popups to open the printable handover receipt."); return; }
+
+      win.document.write(`<!doctype html>
+<html><head><title>Rescue Handover Receipt #${esc(c.pickup_code)}</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #ffe17c; padding: 32px; color: #000; }
+  .card { background: #fff; border: 3px solid #000; border-radius: 16px; padding: 28px; box-shadow: 8px 8px 0 #000; max-width: 520px; margin: 0 auto; }
+  .badge { display: inline-block; background: #ffe17c; border: 2px solid #000; padding: 4px 10px; font-weight: 800; font-size: 12px; text-transform: uppercase; }
+  h1 { font-size: 28px; margin: 12px 0 4px; letter-spacing: -0.03em; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 16px 0; }
+  .lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #555; }
+  .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .code { background: #171e19; color: #ffe17c; padding: 12px; border-radius: 10px; text-align: center; font-family: monospace; font-size: 22px; font-weight: 800; letter-spacing: 0.18em; }
+  @media print { body { background: #fff; padding: 0; } .card { box-shadow: none; } button { display: none; } }
+</style></head><body>
+<div class="card">
+  <span class="badge">Surplus Matcher · Verified Handover Receipt</span>
+  <h1>Food Rescue Certificate</h1>
+  <p style="font-size:13px;margin:0;color:#333;">Kathmandu Valley Community Food Rescue Network</p>
+  <div class="grid">
+    <div><div class="lbl">Donor Organization</div><div class="val">${esc(lot.donor_name || "Verified Donor")}</div></div>
+    <div><div class="lbl">Receiver Organization</div><div class="val">${esc(c.receiver_name)}</div></div>
+    <div><div class="lbl">Surplus Item</div><div class="val">${esc(lot.title || "Surplus Food Lot")}</div></div>
+    <div><div class="lbl">Verified Quantity</div><div class="val">${qty} ${esc(lot.unit || "units")} (${kg} kg)</div></div>
+    <div><div class="lbl">Meals Equiv. / CO₂ Saved</div><div class="val">${meals} meals · ${co2} kg CO₂e</div></div>
+    <div><div class="lbl">Handover Timestamp</div><div class="val">${new Date(c.created_at).toLocaleString()}</div></div>
+  </div>
+  <div class="code">VERIFIED CODE: ${esc(c.pickup_code)}</div>
+  <p style="font-size:11px;color:#555;margin-top:16px;">Audit ID: ${esc(c.id)}</p>
+  <button onclick="window.print()" style="margin-top:14px;width:100%;padding:12px;background:#000;color:#fff;font-weight:800;border:2px solid #000;border-radius:10px;cursor:pointer;">Print / Save as PDF</button>
+</div></body></html>`);
+      win.document.close();
+    }
+
+    // Tag Picker Toggles
+    document.querySelectorAll("#donor-tag-picker [data-tag]").forEach(btn => {
+      btn.onclick = () => {
+        const tag = btn.dataset.tag;
+        if (selectedTags.has(tag)) {
+          selectedTags.delete(tag);
+          btn.classList.remove("active");
+        } else {
+          selectedTags.add(tag);
+          btn.classList.add("active");
+        }
+      };
+    });
 
     function initBaseMap() {
       if (map) return;
       map = L.map("map").setView([27.7050, 85.3240], 12);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap"
-      }).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
     }
 
     function updateDraftPin(lat, lng, centerMap = false) {
       selectedPin = { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
       document.getElementById("pin-coords-label").textContent = `${selectedPin.lat}, ${selectedPin.lng}`;
-
       if (!map) return;
       if (draftPinMarker) {
         draftPinMarker.setLatLng([selectedPin.lat, selectedPin.lng]);
@@ -248,35 +344,23 @@
         userMarker.setLatLng([profile.lat, profile.lng]);
       } else {
         userMarker = L.circleMarker([profile.lat, profile.lng], {
-          radius: 8,
-          fillColor: "#2563eb",
-          color: "#ffffff",
-          weight: 3,
-          fillOpacity: 1
-        })
-          .addTo(map)
-          .bindPopup(`<strong>${esc(profile.org_name)}</strong><br>Your Base Location`);
+          radius: 8, fillColor: "#2563eb", color: "#ffffff", weight: 3, fillOpacity: 1
+        }).addTo(map).bindPopup(`<strong>${esc(profile.org_name)}</strong><br>Your Base Location`);
       }
     }
 
     async function init() {
       initBaseMap();
-
       const { data: { session } } = await sb.auth.getSession();
       if (!session || !session.user || !session.user.email_confirmed_at) {
         window.location.href = "login.html";
         return;
       }
 
-      let { data: prof } = await sb
-        .from("profiles")
-        .select("*")
-        .eq("id", session.user.id)
-        .maybeSingle();
-
+      let { data: prof } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
       if (!prof) {
         const meta = session.user.user_metadata || {};
-        const fallbackProfile = {
+        const { data: created, error: insertErr } = await sb.from("profiles").insert({
           id: session.user.id,
           email: session.user.email,
           org_name: meta.org_name || session.user.email.split("@")[0],
@@ -284,17 +368,8 @@
           address: meta.address || "Kathmandu, Nepal",
           lat: meta.lat || 27.7172,
           lng: meta.lng || 85.3240
-        };
-        const { data: created, error: insertErr } = await sb
-          .from("profiles")
-          .insert(fallbackProfile)
-          .select()
-          .single();
-
-        if (insertErr) {
-          flash("Database setup incomplete: " + insertErr.message);
-          return;
-        }
+        }).select().single();
+        if (insertErr) { flash("Database setup incomplete: " + insertErr.message); return; }
         prof = created;
       }
 
@@ -308,22 +383,34 @@
         document.getElementById("donor-panel").classList.remove("hidden");
         document.getElementById("workspace-kicker").textContent = "Donor Operations";
         document.getElementById("claims-heading").textContent = "Verify Receiver Pickup Codes";
-        document.getElementById("map-hint").textContent = "Click anywhere on the map to drop your pickup pin · Yellow = Active lots";
+        document.getElementById("map-hint").textContent = "Click map to drop pickup pin · Yellow = Active lots";
         document.getElementById("pin-address").value = profile.address;
         updateDraftPin(profile.lat, profile.lng, true);
-
         map.on("click", (e) => {
           updateDraftPin(e.latlng.lat, e.latlng.lng, false);
           flash(`Pickup pin updated to ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`);
         });
       } else {
         document.getElementById("workspace-kicker").textContent = "Receiver Dispatch";
-        document.getElementById("claims-heading").textContent = "My Pickup Codes & Routes";
+        document.getElementById("claims-heading").textContent = "My Pickup Codes & Receipts";
         map.setView([profile.lat, profile.lng], 13);
       }
 
       await refreshData();
       subscribeRealtime();
+
+      // Live 1-second tick for Expiry Countdown Timers (Feature #5)
+      setInterval(() => {
+        document.querySelectorAll("[data-expires]").forEach(el => {
+          const info = getExpiryInfo(el.dataset.expires);
+          el.textContent = info.label;
+          if (info.expired) {
+            el.className = "border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-neutral-300 text-black/70";
+          } else if (info.urgent) {
+            el.className = "border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-[#ff6b6b] text-black";
+          }
+        });
+      }, 1000);
     }
 
     function subscribeRealtime() {
@@ -338,70 +425,64 @@
           await refreshData();
         })
         .subscribe((status) => {
-          if (status === "SUBSCRIBED") {
-            document.getElementById("realtime-badge").classList.remove("hidden");
-          }
+          if (status === "SUBSCRIBED") document.getElementById("realtime-badge").classList.remove("hidden");
         });
     }
 
     async function refreshData() {
-      const { data: lData, error: lErr } = await sb
-        .from("surplus_listings")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      const { data: cData, error: cErr } = await sb
-        .from("surplus_claims")
-        .select("*")
-        .order("created_at", { ascending: false });
-
+      const { data: lData, error: lErr } = await sb.from("surplus_listings").select("*").order("created_at", { ascending: false });
+      const { data: cData, error: cErr } = await sb.from("surplus_claims").select("*").order("created_at", { ascending: false });
       if (lErr) flash("Error loading listings: " + lErr.message);
       if (cErr) flash("Error loading claims: " + cErr.message);
-
       listings = lData || [];
       claims = cData || [];
       renderAll();
     }
 
     function renderAll() {
-      const active = listings.filter(l => l.status === "available");
+      // Update Live Impact Banner from picked_up claims (Feature #8)
+      const pickedUp = claims.filter(c => c.status === "picked_up");
+      const totalKg = pickedUp.reduce((sum, c) => {
+        const lot = listings.find(l => l.id === c.listing_id);
+        return sum + Number(c.claimed_kg ?? lot?.estimated_kg ?? 0);
+      }, 0);
+      document.getElementById("stat-kg").textContent = `${totalKg.toFixed(1)} kg`;
+      document.getElementById("stat-meals").textContent = `${Math.round(totalKg * 2.5)} Meals`;
+      document.getElementById("stat-co2").textContent = `${(totalKg * 2.5).toFixed(1)} kg CO₂e`;
+
+      // Only show non-expired available lots as active map pins
+      const active = listings.filter(l => l.status === "available" && Number(l.quantity) > 0 && !getExpiryInfo(l.expires_at).expired);
       document.getElementById("available-count").textContent = `${active.length} Active`;
 
-      // Update active surplus markers on Leaflet Map
       map.eachLayer(layer => {
-        if (layer instanceof L.CircleMarker && layer !== userMarker) {
-          map.removeLayer(layer);
-        }
+        if (layer instanceof L.CircleMarker && layer !== userMarker) map.removeLayer(layer);
       });
 
       active.forEach(item => {
         const { km, etaMins } = calcDistanceAndEta(profile.lat, profile.lng, item.lat, item.lng);
         const dirUrl = buildDirectionsUrl(item.lat, item.lng);
+        const exp = getExpiryInfo(item.expires_at);
         L.circleMarker([item.lat, item.lng], {
-          radius: 10,
-          fillColor: "#ffe17c",
-          color: "#000000",
-          weight: 3,
-          fillOpacity: 1
-        })
-          .addTo(map)
-          .bindPopup(
-            `<strong>${esc(item.title)}</strong><br>` +
-            `${esc(item.donor_name)} · ${km} km (~${etaMins} min)<br>` +
-            `${item.quantity} ${esc(item.unit)} (${item.estimated_kg} kg)<br>` +
-            `<a href="${dirUrl}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;">Google Maps Directions →</a>`
-          );
+          radius: 10, fillColor: exp.urgent ? "#ff6b6b" : "#ffe17c", color: "#000000", weight: 3, fillOpacity: 1
+        }).addTo(map).bindPopup(
+          `<strong>${esc(item.title)}</strong><br>` +
+          `${esc(item.donor_name)} · ${km} km (~${etaMins} min)<br>` +
+          `${item.quantity} ${esc(item.unit)} (${Number(item.estimated_kg).toFixed(1)} kg) · ${exp.label}<br>` +
+          `<a href="${dirUrl}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;">Google Maps Directions →</a>`
+        );
       });
 
-      // Sort listings: Available lots sorted closest-first by GPS distance, followed by claimed/picked_up
+      // Sort listings: safe available lots closest-first, then claimed/picked_up/expired
       const enriched = listings.map(item => {
         const dist = calcDistanceAndEta(profile.lat, profile.lng, item.lat, item.lng);
-        return { ...item, _km: Number(dist.km), _kmText: dist.km, _etaMins: dist.etaMins };
+        const exp = getExpiryInfo(item.expires_at);
+        const isClaimable = item.status === "available" && Number(item.quantity) > 0 && !exp.expired;
+        return { ...item, _km: Number(dist.km), _kmText: dist.km, _etaMins: dist.etaMins, _exp: exp, _isClaimable: isClaimable };
       });
 
       enriched.sort((a, b) => {
-        if (a.status === "available" && b.status !== "available") return -1;
-        if (a.status !== "available" && b.status === "available") return 1;
+        if (a._isClaimable && !b._isClaimable) return -1;
+        if (!a._isClaimable && b._isClaimable) return 1;
         return a._km - b._km;
       });
 
@@ -410,27 +491,47 @@
         ? `<p class="text-sm text-black/70">No surplus lots posted yet.</p>`
         : enriched.map(item => {
           const dirUrl = buildDirectionsUrl(item.lat, item.lng);
+          const tags = Array.isArray(item.tags) ? item.tags : [];
+          const expBg = item._exp.expired
+            ? "bg-neutral-300 text-black/70"
+            : (item._exp.urgent ? "bg-[#ff6b6b] text-black" : "bg-[#ffe17c] text-black");
+
           return `
-            <div class="p-4 border-2 border-black rounded-xl ${item.status === "available" ? "bg-[#ffe17c]/35" : "bg-neutral-100"}">
+            <div class="p-4 border-2 border-black rounded-xl ${item._isClaimable ? "bg-[#ffe17c]/30" : "bg-neutral-100 opacity-85"}">
               <div class="flex flex-wrap justify-between items-start gap-2 mb-1.5">
                 <strong class="font-display text-xl">${esc(item.title)}</strong>
-                <div class="flex items-center gap-1.5">
-                  <span class="bg-white border-2 border-black px-2 py-0.5 text-xs font-bold">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span data-expires="${esc(item.expires_at)}" class="border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase ${expBg}">
+                    ${item._exp.label}
+                  </span>
+                  <span class="bg-white border-2 border-black px-2 py-0.5 text-[11px] font-bold">
                     ${item._kmText} km · ~${item._etaMins} min
                   </span>
-                  <span class="border-2 border-black px-2 py-0.5 text-xs font-bold uppercase ${item.status === "available" ? "bg-[#ffe17c]" : "bg-white"}">
-                    ${esc(item.status)}
+                  <span class="border-2 border-black px-2 py-0.5 text-[11px] font-bold uppercase bg-white">
+                    ${item._exp.expired && item.status === "available" ? "expired" : esc(item.status)}
                   </span>
                 </div>
               </div>
-              <p class="text-xs font-bold text-black/75 mb-3">
-                ${esc(item.donor_name)} · ${esc(item.address)} · ${item.quantity} ${esc(item.unit)} (${item.estimated_kg} kg)
+
+              <p class="text-xs font-bold text-black/75 mb-2.5">
+                ${esc(item.donor_name)} · ${esc(item.address)} · <strong>${item.quantity} ${esc(item.unit)}</strong> (${Number(item.estimated_kg).toFixed(1)} kg remaining)
               </p>
+
+              ${tags.length > 0 ? `
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                  ${tags.map(t => `<span class="bg-white border border-black rounded-full px-2.5 py-0.5 text-[11px] font-bold">${esc(t)}</span>`).join("")}
+                </div>
+              ` : ""}
+
               <div class="flex flex-wrap items-center gap-2">
-                ${profile.role === "receiver" && item.status === "available" ? `
-                  <button data-claim="${item.id}" class="neo-btn neo-btn-sm bg-black text-white text-xs">
-                    Claim Surplus Lot →
-                  </button>
+                ${profile.role === "receiver" && item._isClaimable ? `
+                  <form data-split-claim="${item.id}" class="inline-flex items-center gap-1.5">
+                    <input name="claim_qty" type="number" step="1" min="1" max="${item.quantity}" value="${item.quantity}" required
+                      title="Quantity to claim (split or full)" class="neo-input !h-9 !w-20 text-xs font-bold text-center">
+                    <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">
+                      Claim ${esc(item.unit)} →
+                    </button>
+                  </form>
                 ` : ""}
                 <a href="${dirUrl}" target="_blank" rel="noopener" class="neo-btn neo-btn-sm bg-white text-black text-xs">
                   Google Maps Directions ↗
@@ -440,7 +541,7 @@
           `;
         }).join("");
 
-      // Render Claims, Handover Codes & Turn-by-Turn Navigation
+      // Render Claims, Handover Codes & Printable Receipts (Feature #9)
       const claimsEl = document.getElementById("claims-container");
       claimsEl.innerHTML = claims.length === 0
         ? `<p class="text-sm font-bold text-black/75">No claims yet.</p>`
@@ -448,6 +549,7 @@
           const lot = listings.find(l => l.id === c.listing_id);
           const dist = lot ? calcDistanceAndEta(profile.lat, profile.lng, lot.lat, lot.lng) : null;
           const dirUrl = lot ? buildDirectionsUrl(lot.lat, lot.lng) : "#";
+          const qtyLabel = c.claimed_quantity ? `${c.claimed_quantity} ${esc(lot?.unit || "")} (${Number(c.claimed_kg || 0).toFixed(1)} kg)` : "";
           return `
             <div class="bg-white border-2 border-black rounded-xl p-4">
               <div class="flex justify-between items-center gap-2 mb-1">
@@ -456,15 +558,16 @@
               </div>
               <p class="text-xs text-black/70 mb-2">
                 ${profile.role === "donor"
-                  ? `Receiver: ${esc(c.receiver_name)}`
-                  : `Donor: ${esc(lot?.donor_name || "")}${dist ? ` · ${dist.km} km (~${dist.etaMins} min)` : ""}`}
+                  ? `Receiver: ${esc(c.receiver_name)}${qtyLabel ? ` · ${qtyLabel}` : ""}`
+                  : `Donor: ${esc(lot?.donor_name || "")}${qtyLabel ? ` · ${qtyLabel}` : ""}${dist ? ` · ${dist.km} km (~${dist.etaMins} min)` : ""}`}
               </p>
+
               ${profile.role === "receiver" ? `
                 <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
                   <div class="bg-[#ffe17c] border-2 border-black px-3 py-1.5 rounded-lg inline-block font-mono text-base font-bold tracking-widest">
                     CODE: ${esc(c.pickup_code)}
                   </div>
-                  ${lot ? `
+                  ${c.status === "pending" && lot ? `
                     <a href="${dirUrl}" target="_blank" rel="noopener" class="neo-btn neo-btn-sm bg-black text-white text-xs">
                       Open Directions →
                     </a>
@@ -476,25 +579,65 @@
                   <button type="submit" class="neo-btn neo-btn-sm bg-black text-white text-xs">Confirm</button>
                 </form>
               ` : "")}
+
+              ${c.status === "picked_up" ? `
+                <button type="button" data-receipt="${c.id}" class="neo-btn neo-btn-sm w-full mt-2.5 bg-[#ffe17c] text-black text-xs">
+                  Print / Download Rescue Receipt ↗
+                </button>
+              ` : ""}
             </div>
           `;
         }).join("");
 
-      // Bind Receiver Claim Buttons
-      document.querySelectorAll("[data-claim]").forEach(btn => {
-        btn.onclick = async () => {
-          const listingId = btn.dataset.claim;
+      // Bind Partial / Split Claim Forms (Feature #7)
+      document.querySelectorAll("[data-split-claim]").forEach(form => {
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const listingId = form.dataset.splitClaim;
+          const lot = listings.find(l => l.id === listingId);
+          if (!lot) return;
+
+          if (getExpiryInfo(lot.expires_at).expired) {
+            flash("This lot has expired and can no longer be claimed.");
+            await refreshData();
+            return;
+          }
+
+          const claimQty = Number(form.claim_qty.value);
+          const currentQty = Number(lot.quantity);
+          if (!claimQty || claimQty <= 0 || claimQty > currentQty) {
+            flash(`Enter a valid quantity between 1 and ${currentQty}.`);
+            return;
+          }
+
+          const ratio = claimQty / currentQty;
+          const claimedKg = Number((Number(lot.estimated_kg) * ratio).toFixed(2));
+          const remainingQty = Number((currentQty - claimQty).toFixed(2));
+          const remainingKg = Number((Number(lot.estimated_kg) - claimedKg).toFixed(2));
           const code = String(Math.floor(1000 + Math.random() * 9000));
+
           const { error } = await sb.from("surplus_claims").insert({
             listing_id: listingId,
             receiver_id: profile.id,
             receiver_name: profile.org_name,
+            claimed_quantity: claimQty,
+            claimed_kg: claimedKg,
             pickup_code: code,
             status: "pending"
           });
           if (error) { flash(error.message); return; }
-          await sb.from("surplus_listings").update({ status: "claimed" }).eq("id", listingId);
-          flash(`Claimed! Show pickup code ${code} at the donor kitchen.`);
+
+          await sb.from("surplus_listings").update({
+            quantity: remainingQty,
+            estimated_kg: Math.max(0, remainingKg),
+            status: remainingQty <= 0 ? "claimed" : "available"
+          }).eq("id", listingId);
+
+          flash(
+            remainingQty > 0
+              ? `Split-claimed ${claimQty} ${lot.unit} (${remainingQty} ${lot.unit} still open for others)! Code: ${code}`
+              : `Full lot claimed! Show pickup code ${code} at the donor kitchen.`
+          );
           await refreshData();
         };
       });
@@ -509,19 +652,27 @@
             return;
           }
           await sb.from("surplus_claims").update({ status: "picked_up" }).eq("id", c.id);
-          await sb.from("surplus_listings").update({ status: "picked_up" }).eq("id", form.dataset.lot);
-          flash("Handover verified and marked as picked up!");
+
+          // Mark listing picked_up only if no available quantity remains and no other pending claims exist
+          const lot = listings.find(l => l.id === form.dataset.lot);
+          const otherPending = claims.some(x => x.listing_id === form.dataset.lot && x.id !== c.id && x.status === "pending");
+          if (lot && Number(lot.quantity) <= 0 && !otherPending) {
+            await sb.from("surplus_listings").update({ status: "picked_up" }).eq("id", form.dataset.lot);
+          }
+
+          flash("Handover verified! Rescue receipt is ready to print.");
           await refreshData();
         };
       });
+
+      // Bind Digital Handover Receipt Buttons
+      document.querySelectorAll("[data-receipt]").forEach(btn => {
+        btn.onclick = () => openPrintableReceipt(btn.dataset.receipt);
+      });
     }
 
-    // Use Browser GPS to update user's base location & distance calculations
     document.getElementById("btn-update-my-gps").onclick = () => {
-      if (!navigator.geolocation) {
-        flash("Geolocation is not supported by your browser.");
-        return;
-      }
+      if (!navigator.geolocation) { flash("Geolocation is not supported by your browser."); return; }
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           const lat = Number(pos.coords.latitude.toFixed(5));
@@ -541,12 +692,8 @@
       );
     };
 
-    // Donor "Drop Pin at My GPS" button inside Post form
-    document.getElementById("btn-pin-gps").onclick = () => {
-      document.getElementById("btn-update-my-gps").click();
-    };
+    document.getElementById("btn-pin-gps").onclick = () => document.getElementById("btn-update-my-gps").click();
 
-    // Bind Donor Post Form (uses exact selectedPin coordinates + address)
     document.getElementById("post-form").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -563,6 +710,7 @@
         quantity: qty,
         unit,
         estimated_kg: qty * (UNIT_KG[unit] || 1),
+        tags: Array.from(selectedTags),
         address: pickupAddress,
         lat: selectedPin.lat,
         lng: selectedPin.lng,
@@ -570,11 +718,10 @@
         status: "available"
       });
 
-      if (error) {
-        flash(error.message);
-        return;
-      }
+      if (error) { flash(error.message); return; }
       e.target.reset();
+      selectedTags.clear();
+      document.querySelectorAll("#donor-tag-picker [data-tag]").forEach(b => b.classList.remove("active"));
       document.getElementById("pin-address").value = profile.address;
       flash("Surplus lot published to live map!");
       await refreshData();
