@@ -159,4 +159,164 @@
 
     const params = new URLSearchParams(window.location.search);
     const urlRole = params.get("role");
-    const stored
+    const storedRole = sessionStorage.getItem("surplus_selected_role");
+
+    let mode = urlRole ? "signup" : "signin";
+    let selectedRole = (urlRole === "donor" || urlRole === "receiver")
+      ? urlRole
+      : (storedRole === "donor" || storedRole === "receiver" ? storedRole : "donor");
+    let pendingEmail = "";
+
+    const alertBox = document.getElementById("alert-box");
+    const authSection = document.getElementById("auth-section");
+    const verifySection = document.getElementById("verify-section");
+
+    function showAlert(msg, type = "info") {
+      if (!msg) { alertBox.classList.add("hidden"); return; }
+      alertBox.textContent = msg;
+      alertBox.className = "mb-6 p-4 border-2 border-black rounded-xl text-sm font-bold " +
+        (type === "error" ? "bg-[#ff9b9b] text-black" : "bg-[#b7c6c2] text-black");
+      alertBox.classList.remove("hidden");
+    }
+
+    function updateUI() {
+      const tabSignin = document.getElementById("tab-signin");
+      const tabSignup = document.getElementById("tab-signup");
+      const roleGroup = document.getElementById("role-group");
+      const signupFields = document.getElementById("signup-fields");
+      const heading = document.getElementById("form-heading");
+      const sub = document.getElementById("form-sub");
+      const submitBtn = document.getElementById("submit-btn");
+      const orgInput = document.getElementById("org_name");
+
+      if (mode === "signup") {
+        tabSignup.className = "py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black";
+        tabSignin.className = "py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent";
+        roleGroup.classList.remove("hidden");
+        signupFields.classList.remove("hidden");
+        orgInput.required = true;
+        heading.textContent = "Create Account.";
+        sub.textContent = "Register as a Donor or Receiver. Email confirmation is required.";
+        submitBtn.textContent = `Register as ${selectedRole === "donor" ? "Donor" : "Receiver"} →`;
+      } else {
+        tabSignin.className = "py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black";
+        tabSignup.className = "py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent";
+        roleGroup.classList.add("hidden");
+        signupFields.classList.add("hidden");
+        orgInput.required = false;
+        heading.textContent = "Welcome Back.";
+        sub.textContent = "Sign in with your verified email to enter the rescue map.";
+        submitBtn.textContent = "Sign In to Workspace →";
+      }
+
+      const btnDonor = document.getElementById("role-donor");
+      const btnReceiver = document.getElementById("role-receiver");
+      if (selectedRole === "donor") {
+        btnDonor.className = "role-pill bg-[#ffe17c] active";
+        btnReceiver.className = "role-pill bg-white";
+      } else {
+        btnReceiver.className = "role-pill bg-[#b7c6c2] active";
+        btnDonor.className = "role-pill bg-white";
+      }
+    }
+
+    function showVerifyGate(email, role) {
+      pendingEmail = email;
+      document.getElementById("verify-email-text").textContent = email;
+      document.getElementById("verify-role-text").textContent = role || selectedRole;
+      authSection.classList.add("hidden");
+      verifySection.classList.remove("hidden");
+    }
+
+    document.getElementById("tab-signin").onclick = () => { mode = "signin"; showAlert(null); updateUI(); };
+    document.getElementById("tab-signup").onclick = () => { mode = "signup"; showAlert(null); updateUI(); };
+    document.getElementById("role-donor").onclick = () => { selectedRole = "donor"; sessionStorage.setItem("surplus_selected_role", "donor"); updateUI(); };
+    document.getElementById("role-receiver").onclick = () => { selectedRole = "receiver"; sessionStorage.setItem("surplus_selected_role", "receiver"); updateUI(); };
+
+    document.getElementById("auth-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const email = String(fd.get("email")).trim();
+      const password = String(fd.get("password"));
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.disabled = true;
+      showAlert(null);
+
+      try {
+        if (mode === "signup") {
+          const org_name = String(fd.get("org_name")).trim();
+          const [address, latStr, lngStr] = String(fd.get("neighborhood")).split("|");
+
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo: new URL(WORKSPACE_PAGE, window.location.href).href,
+              data: {
+                org_name,
+                role: selectedRole,
+                address,
+                lat: parseFloat(latStr),
+                lng: parseFloat(lngStr)
+              }
+            }
+          });
+
+          if (error) { showAlert(error.message, "error"); return; }
+          if (data.user && data.user.email_confirmed_at) { window.location.href = WORKSPACE_PAGE; return; }
+
+          showAlert("Confirmation link sent! Please check your email inbox.");
+          showVerifyGate(email, selectedRole);
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) { showAlert(error.message, "error"); return; }
+
+          if (!data.user.email_confirmed_at) {
+            const roleMeta = data.user.user_metadata?.role || selectedRole;
+            showAlert("Your email is not verified yet. Click the link sent to your inbox.", "error");
+            showVerifyGate(email, roleMeta);
+            return;
+          }
+
+          window.location.href = WORKSPACE_PAGE;
+        }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    };
+
+    document.getElementById("btn-check-verified").onclick = async () => {
+      await sb.auth.refreshSession();
+      const { data: { user } } = await sb.auth.getUser();
+      if (user && user.email_confirmed_at) window.location.href = WORKSPACE_PAGE;
+      else showAlert("Not verified yet. Open the confirmation email from Supabase, click the link, then click again.", "error");
+    };
+
+    document.getElementById("btn-resend").onclick = async () => {
+      if (!pendingEmail) return;
+      const { error } = await sb.auth.resend({
+        type: "signup",
+        email: pendingEmail,
+        options: { emailRedirectTo: new URL(WORKSPACE_PAGE, window.location.href).href }
+      });
+      if (error) showAlert(error.message, "error");
+      else showAlert("Verification email resent to " + pendingEmail);
+    };
+
+    document.getElementById("btn-use-another").onclick = async () => {
+      await sb.auth.signOut();
+      verifySection.classList.add("hidden");
+      authSection.classList.remove("hidden");
+      showAlert(null);
+    };
+
+    (async function checkExistingSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user?.email_confirmed_at) window.location.href = WORKSPACE_PAGE;
+      else if (session?.user && !session.user.email_confirmed_at) showVerifyGate(session.user.email, session.user.user_metadata?.role);
+    })();
+
+    updateUI();
+  </script>
+</body>
+</html>
