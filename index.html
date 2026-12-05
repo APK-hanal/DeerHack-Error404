@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="A live interactive static demo of Surplus Matcher, Kathmandu's community food rescue network.">
+  <title>Surplus Matcher — Kathmandu Food Rescue</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root{--ink:#19332a;--muted:#75847a;--green:#277b57;--green-dark:#185b3d;--paper:#f6f7f2;--line:#e4e9e1;--coral:#e56c51;--shadow:0 14px 40px rgba(34,58,42,.07)}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 82% 0%,#e9f1e4 0,transparent 34rem),var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+    button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.banner{padding:9px 16px;background:#edf4e9;color:#60786a;text-align:center;font-size:11px;letter-spacing:.1px}.topbar{position:sticky;z-index:800;top:0;display:flex;min-height:72px;align-items:center;gap:24px;padding:0 clamp(16px,4vw,58px);border-bottom:1px solid #e1e7de;background:rgba(255,255,252,.96);backdrop-filter:blur(14px)}    .brand{display:flex;align-items:center;gap:10px;flex-shrink:0;border:0;background:transparent;color:inherit;text-align:left}.brand-mark{display:grid;width:38px;height:38px;place-items:center;border-radius:13px;background:#e2f0e2;color:#277b57;font-size:21px}.brand-name{font-family:Georgia,serif;font-size:17px;font-weight:700;letter-spacing:-.3px}.brand-caption{display:block;color:#839087;font-size:9px;letter-spacing:.7px}.tabs{display:flex;flex:1;align-items:center;justify-content:center;gap:4px}.tab{display:inline-flex;min-height:37px;align-items:center;gap:7px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:#6b7b71;font-size:11px;font-weight:700;white-space:nowrap}.tab:hover,.tab.active{background:#eaf2e8;color:#236747}.right-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.btn{display:inline-flex;min-height:38px;align-items:center;justify-content:center;gap:7px;padding:0 13px;border:1px solid transparent;border-radius:8px;font-size:11px;font-weight:750;transition:.15s}.btn:hover:not(:disabled){transform:translateY(-1px)}.btn-green{background:#277b57;color:#fff;box-shadow:0 4px 11px #277b5720}.btn-green:hover{background:#185b3d}.btn-light{border-color:#e2e8e0;background:#fff;color:#5e7065}.btn-dark{background:#223d31;color:#fff}.btn-red{border-color:#f0d7cf;background:#fff4ef;color:#b55843}.btn-small{min-height:31px;padding:0 10px;font-size:10px}.btn-block{width:100%}.user-display{display:flex;align-items:center;gap:7px;color:#51665a;font-size:10px;font-weight:700}.user-dot{display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:#f1e9db;color:#8e6e48;font-family:Georgia,serif}.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:20px;background:#eff3eb;color:#66776a;font-size:9px;font-weight:750;white-space:nowrap}.pill.green{background:#e8f3e8;color:#47794f}.pill.amber{background:#fff1df;color:#a8793c}.pill.coral{background:#fff0e9;color:#bb5d44}.pill.purple{background:#f1edf7;color:#796793}.main{max-width:1460px;margin:0 auto;padding:32px clamp(15px,4vw,58px) 65px}.heading{display:flex;align-items:end;justify-content:space-between;gap:22px;margin-bottom:20px}.eyebrow{margin:0 0 9px;color:#789181;font-size:9px;font-weight:850;letter-spacing:1.4px}.heading h1{margin:0;font:500 clamp(30px,3.8vw,43px)/1.04 Georgia,serif;letter-spacing:-1.6px}.heading h1 em{color:#277b57;font-weight:500}.lede{max-width:620px;margin:10px 0 0;color:#77857c;font-size:12px;line-height:1.6}.stats{display:flex;align-items:center;gap:17px;padding-bottom:5px}.stat{display:grid;gap:3px}.stat strong{font:500 24px Georgia,serif}.stat span{color:#87938a;font-size:9px}.stat .red{color:var(--coral)}.stat-line{width:1px;height:34px;background:#e0e7de}
+    .toolbar{display:flex;min-height:56px;align-items:center;gap:18px;margin-bottom:17px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:#ffffffd9}.toolbar-title{display:flex;align-items:center;gap:6px;margin-right:auto;color:#748279;font-size:10px;font-weight:750}.control select,.field input,.field select{height:37px;padding:0 10px;border:1px solid #e0e7df;border-radius:7px;outline:none;background:white;color:#33483b;font-size:11px}.control select:focus,.field input:focus,.field select:focus{border-color:#8bb599;box-shadow:0 0 0 3px #68a67b1c}.radius{display:grid;min-width:145px;gap:3px;color:#77857b;font-size:9px}.radius span{display:flex;align-items:center;gap:4px}.radius b{color:#344d3e}.radius input{width:100%;height:4px;accent-color:#277b57}.toggle{display:flex;align-items:center;gap:7px;color:#728075;font-size:9px;white-space:nowrap}.toggle input{accent-color:#277b57}.feed-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);align-items:start;gap:17px}.card{overflow:hidden;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:0 4px 16px #27422f08}.card-head{display:flex;min-height:48px;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border-bottom:1px solid #edf0ea}.card-head strong{font:500 16px Georgia,serif}.card-head small{color:#8b978e;font-size:9px}.mapbox{position:relative;height:465px;background:#e5eee4}.map{width:100%;height:100%}.legend{position:absolute;z-index:500;bottom:12px;left:12px;display:flex;gap:10px;padding:8px 10px;border:1px solid #e5e9e2;border-radius:7px;background:#fffffff2;box-shadow:0 3px 12px #20352212}.legend span{display:flex;align-items:center;gap:5px;color:#637368;font-size:9px}.legend i{width:7px;height:7px;border-radius:50%}.legend .u{background:#e7654a}.legend .a{background:#26845c}.legend .c{background:#dc8b35}.map-note{display:flex;justify-content:space-between;padding:8px 12px;color:#9aa39b;font-size:8px}.leaflet-popup-content-wrapper{border-radius:8px!important;color:#19332a;font:11px/1.5 Inter,system-ui,sans-serif!important}.food-icon-shell{border:0;background:transparent}.food-pin{display:grid;width:29px;height:29px;place-items:center;border:3px solid white;border-radius:50% 50% 50% 0;background:var(--pin);box-shadow:0 3px 8px #18342255;transform:rotate(-45deg)}.food-pin:after{width:6px;height:6px;border-radius:50%;background:#fff;content:""}.food-pin.hot{animation:pulse 1.5s infinite}@keyframes pulse{50%{box-shadow:0 3px 8px #18342255,0 0 0 7px #e7654a35}}
+    .feed-title{display:flex;align-items:center;justify-content:space-between;margin:1px 1px 9px}.feed-title h2{margin:0;font:500 18px Georgia,serif}.listing-list{display:grid;gap:9px}.listing{padding:13px;border:1px solid #e6ebe4;border-radius:9px;background:#fff;transition:.15s}.listing:hover{border-color:#bad1bc;box-shadow:0 7px 18px #2c693e10}.list-top,.list-title,.list-title>div,.list-location,.metrics,.list-bottom{display:flex;align-items:center}.list-top{justify-content:space-between;margin-bottom:7px}.list-title{justify-content:space-between;gap:7px}.list-title h3{overflow:hidden;margin:0;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.list-title>div{min-width:0;gap:7px}.rank{color:#9aa59b;font:12px Georgia,serif}.list-location{gap:4px;margin:6px 0 8px;color:#829087;font-size:9px}.metrics{flex-wrap:wrap;gap:7px;color:#66776c;font-size:9px}.metrics b{color:#385142}.metrics .sep{width:3px;height:3px;border-radius:50%;background:#c9d2c9}.list-bottom{justify-content:space-between;margin-top:8px;color:#909b92;font-size:8px}.safety{display:inline-flex;align-items:center;gap:3px;color:#4f875b}.urgent{display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border-radius:5px;background:#fff0e9;color:#c05f46;font-size:8px;font-weight:850;letter-spacing:.5px}.urgent i{width:5px;height:5px;border-radius:50%;background:#e56c51;animation:pulse 1.2s infinite}.match{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:20px;background:#eef5ed;color:#5c7e62;font-size:8px;font-weight:800}.cat{padding:4px 7px;border-radius:20px;background:#f1f3eb;color:#71805d;font-size:8px;font-weight:750}.cat-prepared_meal{background:#fff0e9;color:#b85f48}.cat-fresh_produce{background:#eaf4e9;color:#4b8053}.cat-bakery{background:#f8f0df;color:#97733f}.cat-dairy{background:#eef2fa;color:#64779d}.cat-packaged{background:#f2eef9;color:#766098}.breakdown{margin-top:8px;border-top:1px solid #f0f2ed;color:#809087;font-size:9px}.breakdown summary{padding-top:7px;cursor:pointer;list-style:none}.breakdown summary::-webkit-details-marker{display:none}.factor{display:flex;justify-content:space-between;padding:4px 0;text-transform:capitalize}.factor small{color:#9ba59d}.claim-btn{margin-top:10px}.disabled{background:#eff1ed;color:#89938b}.expired-note{margin-top:7px;color:#bf654e;font-size:9px}.empty{padding:28px 14px;color:#87958a;text-align:center;font-size:11px}.empty strong{display:block;margin-bottom:5px;color:#455c4c;font:500 16px Georgia,serif}.section{display:grid;gap:17px}.surface{padding:18px;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:0 4px 16px #27422f08}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:15px}.section-icon{display:grid;width:34px;height:34px;flex-shrink:0;place-items:center;border-radius:9px;background:#eaf3e9;color:#4e865e}.section-title h2{margin:0;font:500 17px Georgia,serif}.section-title p{margin:4px 0 0;color:#87938b;font-size:9px}.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.form{display:grid;gap:12px}.field{display:grid;min-width:0;gap:5px}.field>span{color:#586c60;font-size:9px;font-weight:750}.field input,.field select{width:100%;height:37px}.checklist{display:grid;gap:9px;padding:12px;border:1px solid #e8eee6;border-radius:8px;background:#fbfcf9}.checklist h3{margin:0 0 1px;color:#51675a;font-size:10px}.check{display:flex;align-items:flex-start;gap:8px;color:#697a6f;font-size:9px;line-height:1.45}.check input{width:14px;height:14px;flex:0 0 auto;margin:0;accent-color:#277b57}.kg-preview{display:flex;align-items:center;justify-content:space-between;padding:10px 11px;border:1px solid #e0ede0;border-radius:7px;background:#f3f8f1;color:#68816d;font-size:9px}.kg-preview strong{color:#2c6948;font:500 19px Georgia,serif}.message{padding:10px 12px;border:1px solid #cfe4d2;border-radius:7px;background:#f0faf2;color:#3a7850;font-size:10px}.error{padding:10px 12px;border:1px solid #f1d2c8;border-radius:7px;background:#fff5f1;color:#a95543;font-size:10px}.split{display:grid;grid-template-columns:minmax(320px,.88fr) minmax(0,1.12fr);align-items:start;gap:16px}.items{display:grid;gap:9px}.item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #eff1ed}.item-row strong{display:block;font-size:10px}.item-row small{display:block;margin-top:4px;color:#8c9890;font-size:8px}.item-right{display:grid;justify-items:end;gap:4px}.status{padding:4px 7px;border-radius:20px;background:#edf3eb;color:#607563;font-size:8px;font-weight:800;text-transform:capitalize}.status-available,.status-verified,.status-picked_up{background:#e9f4e9;color:#477a52}.status-claimed,.status-pending{background:#fff3e5;color:#ad7c3e}.status-expired,.status-cancelled{background:#f2f0ed;color:#85867e}.status-verified{background:#e8f3e8}.status-pending{background:#fff0e7;color:#bb7045}.claim-entry{padding:12px;border:1px solid #edf0e9;border-radius:8px;background:#fcfdfb}.claim-head{display:flex;justify-content:space-between;gap:8px}.claim-head strong{font-size:10px}.claim-entry p{margin:6px 0 10px;color:#87938b;font-size:8px}.inline-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inline-form .field>span{font-size:8px}.inline-form .field input{height:33px}.inline-form button{grid-column:1/-1}.claims-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);align-items:start;gap:15px}.ticket{margin-bottom:9px;padding:13px;border:1px solid #e8eee7;border-radius:8px;background:#fcfdfb}.ticket-top{display:flex;justify-content:space-between;gap:7px}.ticket-top strong{font-size:11px}.ticket small{color:#87948b;font-size:8px}.codebox{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:9px 12px;border:1px dashed #c9d9c9;border-radius:7px;background:#f2f8f1}.codebox strong{color:#245c3e;font-family:ui-monospace,monospace;font-size:22px;letter-spacing:5px}.notification{padding:11px 0;border-top:1px solid #edf0eb}.notification p{margin:7px 0;color:#53675b;font-size:10px;line-height:1.5}.notification footer{display:flex;align-items:center;justify-content:space-between;color:#9ba49c;font-size:8px}.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border-radius:20px;background:#edf4ec;color:#67806b;font-size:8px;font-weight:750}.tag.sms_mock{background:#f2eef8;color:#796a95}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.kpi{min-height:130px;padding:15px;border:1px solid var(--line);border-radius:9px;background:#fff}.kpi-icon{display:grid;width:30px;height:30px;place-items:center;margin-bottom:11px;border-radius:8px;background:#e8f3e8;color:#4d865b}.kpi-label{color:#7d8b81;font-size:9px}.kpi-value{margin-top:3px;color:#213d30;font:500 25px Georgia,serif}.kpi-value small{margin-left:4px;color:#819087;font:10px system-ui}.kpi p{margin:6px 0 0;color:#98a198;font-size:8px}.impact-grid{display:grid;grid-template-columns:1.4fr .8fr;align-items:start;gap:14px}.table-wrap{overflow-x:auto}.table{width:100%;border-collapse:collapse;text-align:left}.table th{padding:9px;border-bottom:1px solid #e9eee7;color:#98a39a;font-size:8px;letter-spacing:.65px;text-transform:uppercase;white-space:nowrap}.table td{padding:11px 9px;border-bottom:1px solid #f0f2ee;color:#718077;font-size:9px;vertical-align:middle}.table td strong{display:block;color:#3b5144;font-size:9px}.table td small{display:block;margin-top:3px;color:#9aa49c;font-size:8px}.assumptions{display:grid;gap:14px}.assumptions p{margin:3px 0 0;color:#849087;font-size:9px;line-height:1.5}.assumptions strong{color:#52665a;font-size:10px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chips span{padding:4px 6px;border-radius:4px;background:#f4f6f1;color:#718075;font-size:8px}.admin-grid{display:grid;gap:15px}.actions{display:flex;gap:6px}.audit{max-height:380px;overflow:auto}.footer{display:flex;justify-content:space-between;gap:12px;padding:17px clamp(16px,4vw,58px);border-top:1px solid #e6ebe3;color:#98a198;font-size:9px}.modal-backdrop{position:fixed;z-index:1200;inset:0;display:grid;place-items:center;overflow-y:auto;padding:16px;background:#142a1f80;backdrop-filter:blur(4px)}.modal{position:relative;width:min(100%,460px);max-height:calc(100vh - 32px);overflow:auto;padding:24px;border:1px solid #e5ebe2;border-radius:13px;background:#fffefa;box-shadow:0 20px 70px #10281a3d}.modal-close{position:absolute;top:11px;right:13px;border:0;background:transparent;color:#78877d;font-size:20px}.modal h2{margin:0;font:500 24px Georgia,serif}.modal-lede{margin:7px 0 16px;color:#829087;font-size:10px;line-height:1.5}.modal-actions{display:grid;gap:7px;margin-top:12px}.demo-row{display:flex;width:100%;min-height:40px;align-items:center;justify-content:space-between;padding:0 10px;border:1px solid #e6ebe4;border-radius:7px;background:#fff;color:#53675b;text-align:left;font-size:10px;font-weight:700}.demo-row:hover{border-color:#bfd2bd;background:#f8fcf7}.demo-row small{color:#98a39a;font-size:8px;font-weight:500}.code-large{margin:8px 0;padding:10px 17px;border:1px dashed #a9c5ab;border-radius:8px;background:#f2f8f0;color:#225d3c;font:750 36px ui-monospace,monospace;letter-spacing:8px;text-align:center}.reset{font-size:9px}.hidden{display:none!important}.live{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#4aa66c;box-shadow:0 0 0 3px #e5f3e6}
+    @media(max-width:1100px){.topbar{gap:12px}.tab{padding:0 7px;font-size:9px}.feed-grid{grid-template-columns:1fr 1fr}.user-display span:last-child{display:none}}
+    @media(max-width:800px){.topbar{flex-wrap:wrap;gap:8px;padding:11px 15px}.brand{margin-right:auto}.tabs{order:3;width:100%;justify-content:flex-start;overflow-x:auto;padding-bottom:2px}.tab{flex-shrink:0}.right-actions{gap:5px}.feed-grid,.split,.claims-grid,.impact-grid{grid-template-columns:1fr}.mapbox{height:390px}.heading{align-items:flex-start}.stats{padding-top:10px}.main{padding-top:25px}.toolbar{flex-wrap:wrap}.toolbar-title{width:100%}}
+    @media(max-width:540px){.banner{font-size:9px;line-height:1.5}.topbar{min-height:unset}.brand-name{font-size:15px}.right-actions .btn{min-height:30px;padding:0 8px;font-size:9px}.main{padding:22px 12px 45px}.heading{display:grid;gap:10px}.heading h1{font-size:32px}.stats{padding-top:0}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:11px}.toolbar-title{grid-column:1/-1}.control select{width:100%}.radius{min-width:0}.toggle{grid-column:1/-1}.mapbox{height:325px}.map-note{gap:8px;font-size:7px}.surface{padding:14px}.grid-2{gap:8px}.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{min-height:122px;padding:11px}.kpi-value{font-size:23px}.footer{flex-wrap:wrap;justify-content:center;text-align:center}.footer span:nth-child(2){width:100%;order:2}.modal{padding:21px 17px}}
+  </style>
+</head>
+<body>
+  <div class="banner">Live Interactive Demo (Static Mode) — Full FastAPI + SQLite + Next.js stack available in <code>/backend</code> and <code>/frontend</code>.</div>
+  <header class="topbar">
+    <button class="brand" type="button" id="brand-home" aria-label="Surplus Matcher home"><span class="brand-mark">🌿</span><span><span class="brand-name">Surplus Matcher</span><span class="brand-caption">KATHMANDU FOOD RESCUE</span></span></button>
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab active" data-tab="feed">⌖ Live Feed &amp; Map</button>
+      <button class="tab" data-tab="donor">＋ Donor Hub</button>
+      <button class="tab" data-tab="claims">♡ My Claims &amp; Alerts</button>
+      <button class="tab" data-tab="impact">↗ Impact Dashboard</button>
+      <button class="tab" data-tab="admin">✳ Admin Panel</button>
+    </nav>
+    <div class="right-actions">
+      <span class="user-display" id="user-display"></span>
+      <button class="btn btn-light btn-small" id="demo-switch">Demo Accounts</button>
+      <button class="btn btn-green btn-small reset" id="reset-demo">Reset Demo Data</button>
+    </div>
+  </header>
+  <main class="main" id="app"></main>
+  <footer class="footer"><span>🌱 Made for Kathmandu, with care.</span><span>Surplus Matcher · Community food rescue network</span><span>● Local-first static demo</span></footer>
+  <div id="modal-root"></div>
+  <script>
+    "use strict";
+    const STORE_KEY = "surplusMatcherStaticDemoV1";
+    const CENTER = {lat:27.7172,lng:85.3240};
+    const unitKg = {kg:1,portions:.4,trays:3,loaves:.5,liters:1};
+    const weights = {urgency:.30,distance:.25,capacity_fit:.20,category_match:.15,past_reliability:.10};
+    const categoryNames = {prepared_meal:"Prepared meal",fresh_produce:"Fresh produce",bakery:"Bakery",dairy:"Dairy",packaged:"Packaged"};
+    const unitNames = {kg:"kg",portions:"portions",trays:"trays",loaves:"loaves",liters:"liters"};
+    const neighborhoods = [
+      {name:"Durbar Marg",address:"Durbar Marg, Kathmandu",lat:27.7120,lng:85.3180},
+      {name:"Jhamsikhel",address:"Jhamsikhel, Lalitpur",lat:27.6760,lng:85.3150},
+      {name:"Boudha",address:"Boudha, Kathmandu",lat:27.7210,lng:85.3620},
+      {name:"Patan",address:"Patan, Lalitpur",lat:27.6760,lng:85.3250},
+      {name:"Lazimpat",address:"Lazimpat, Kathmandu",lat:27.7230,lng:85.3230},
+      {name:"Thamel",address:"Thamel, Kathmandu",lat:27.7150,lng:85.3120}
+    ];
+    let activeTab = "feed";
+    let selectedCategory = "";
+    let searchRadius = 15;
+    let showExpired = false;
+    let map = null;
+    let markerLayer = null;
+    let visibleListings = [];
+    let clock = Date.now();
+    let state = loadState();
+
+    function isoAfter(minutes) { return new Date(Date.now()+minutes*60000).toISOString(); }
+    function isoBefore(minutes) { return new Date(Date.now()-minutes*60000).toISOString(); }
+    function makeSeed() {
+      const users = [
+        {id:"admin-demo",name:"Surplus Matcher Admin",email:"admin@surplusmatcher.np",role:"admin",org_name:"Surplus Matcher",verified:true,address:"Lazimpat, Kathmandu",lat:27.7230,lng:85.3230,daily_capacity_kg:40,accepted_categories:Object.keys(categoryNames),completed_pickups:0,total_claims:0},
+        {id:"donor-1",name:"Yak & Yeti Banquet Kitchen",email:"donor1@surplusmatcher.np",role:"donor",org_name:"Yak & Yeti Banquet Kitchen",verified:true,address:"Durbar Marg, Kathmandu",lat:27.7120,lng:85.3180,daily_capacity_kg:40,accepted_categories:Object.keys(categoryNames),completed_pickups:0,total_claims:0},
+        {id:"donor-2",name:"Roadhouse Artisan Bakery",email:"donor2@surplusmatcher.np",role:"donor",org_name:"Roadhouse Artisan Bakery",verified:true,address:"Jhamsikhel, Lalitpur",lat:27.6760,lng:85.3150,daily_capacity_kg:40,accepted_categories:Object.keys(categoryNames),completed_pickups:0,total_claims:0},
+        {id:"donor-3",name:"Boudha Organic Mart",email:"donor3@surplusmatcher.np",role:"donor",org_name:"Boudha Organic Mart",verified:true,address:"Boudha, Kathmandu",lat:27.7210,lng:85.3620,daily_capacity_kg:40,accepted_categories:Object.keys(categoryNames),completed_pickups:0,total_claims:0},
+        {id:"receiver-1",name:"Patan Community Kitchen",email:"receiver1@surplusmatcher.np",role:"receiver",org_name:"Patan Community Kitchen",verified:true,address:"Patan, Lalitpur",lat:27.6760,lng:85.3250,daily_capacity_kg:100,accepted_categories:Object.keys(categoryNames),completed_pickups:1,total_claims:1},
+        {id:"receiver-2",name:"Bal Mandir Children's Shelter",email:"receiver2@surplusmatcher.np",role:"receiver",org_name:"Bal Mandir Children's Shelter",verified:true,address:"Naxal, Kathmandu",lat:27.7160,lng:85.3320,daily_capacity_kg:60,accepted_categories:Object.keys(categoryNames),completed_pickups:1,total_claims:1},
+        {id:"receiver-3",name:"Kirtipur Youth Relief",email:"receiver3@surplusmatcher.np",role:"receiver",org_name:"Kirtipur Youth Relief",verified:false,address:"Kirtipur, Kathmandu",lat:27.6780,lng:85.2770,daily_capacity_kg:25,accepted_categories:Object.keys(categoryNames),completed_pickups:0,total_claims:0}
+      ];
+      const checklist = {temperature_held:true,sealed_packaging:true,allergens_labeled:true};
+      const donors = Object.fromEntries(users.filter(u=>u.role==="donor").map(u=>[u.id,u]));
+      const specs = [
+        ["urgent-meal",donors["donor-1"],"Urgent banquet rice and curry","prepared_meal",35,"portions",35,55],
+        ["oranges",donors["donor-1"],"Fresh seasonal oranges","fresh_produce",12,"kg",240,240],
+        ["sourdough",donors["donor-2"],"Same-day sourdough loaves","bakery",18,"loaves",300,300],
+        ["yogurt",donors["donor-2"],"Chilled yogurt tubs","dairy",8,"kg",180,180],
+        ["spinach",donors["donor-3"],"Organic spinach bundles","fresh_produce",10,"kg",360,360],
+        ["lentils",donors["donor-3"],"Sealed lentil meal packs","packaged",20,"portions",480,480],
+        ["pulao",donors["donor-1"],"Vegetable pulao trays","prepared_meal",4,"trays",180,180]
+      ];
+      const listings = specs.map(([id,donor,title,category,quantity,unit,bestMin,pickupMin],index)=>({
+        id,donor_id:donor.id,title,category,quantity,unit,estimated_kg:quantity*unitKg[unit],
+        prepared_at:isoBefore(30+index*10),best_before:isoAfter(bestMin),pickup_start:isoBefore(10),
+        pickup_end:isoAfter(pickupMin),lat:donor.lat,lng:donor.lng,address:donor.address,
+        status:"available",safety_checklist:{...checklist},created_at:isoBefore(index*3)
+      }));
+      listings.push({
+        id:"expired-demo",donor_id:"donor-3",title:"Expired demo produce box",category:"fresh_produce",
+        quantity:5,unit:"kg",estimated_kg:5,prepared_at:isoBefore(2880),best_before:isoBefore(120),
+        pickup_start:isoBefore(1440),pickup_end:isoBefore(60),lat:donors["donor-3"].lat,lng:donors["donor-3"].lng,
+        address:donors["donor-3"].address,status:"expired",safety_checklist:{...checklist},created_at:isoBefore(1500)
+      });
+      const historical = [
+        {id:"history-meals",donorId:"donor-1",receiverId:"receiver-1",title:"Historical rescue: banquet meal trays",category:"prepared_meal",quantity:5,unit:"trays",kg:12,days:1},
+        {id:"history-bread",donorId:"donor-2",receiverId:"receiver-2",title:"Historical rescue: bakery loaves",category:"bakery",quantity:16,unit:"loaves",kg:8,days:2}
+      ];
+      const claims = [];
+      const impacts = [];
+      historical.forEach((item,index)=>{
+        const donor=donors[item.donorId];
+        const listing={id:item.id,donor_id:donor.id,title:item.title,category:item.category,quantity:item.quantity,unit:item.unit,estimated_kg:item.quantity*unitKg[item.unit],prepared_at:isoBefore(item.days*1440+2880),best_before:isoBefore(item.days*1440),pickup_start:isoBefore(item.days*1440),pickup_end:isoBefore(item.days*1440-1),lat:donor.lat,lng:donor.lng,address:donor.address,status:"picked_up",safety_checklist:{...checklist},created_at:isoBefore(item.days*1440+10)};
+        listings.push(listing);
+        const claim={id:`history-claim-${index+1}`,listing_id:item.id,receiver_id:item.receiverId,quantity_claimed:item.quantity,confirmed_kg:item.kg,status:"picked_up",pickup_code:String(1000+index),disclaimer_accepted:true,needs_volunteer:false,created_at:isoBefore(item.days*1440+120),picked_up_at:isoBefore(item.days*1440)};
+        claims.push(claim);
+        impacts.push({id:`impact-${index+1}`,listing_id:item.id,claim_id:claim.id,receiver_id:item.receiverId,kg_rescued:item.kg,meals_estimated:item.kg/.5,co2e_estimated:item.kg*2.5,created_at:claim.picked_up_at});
+      });
+      return {users,listings,claims,notifications:[],impacts,audit:[],sessionUserId:null};
+    }
+    function loadState() {
+      try {
+        const stored=localStorage.getItem(STORE_KEY);
+        if(stored){const parsed=JSON.parse(stored);if(parsed&&Array.isArray(parsed.users)&&Array.isArray(parsed.listings))return parsed;}
+      } catch(error) { console.warn("Could not read the local demo state; using fresh demo data.",error); }
+      const fresh=makeSeed();
+      localStorage.setItem(STORE_KEY,JSON.stringify(fresh));
+      return fresh;
+    }
+    function save() { localStorage.setItem(STORE_KEY,JSON.stringify(state)); }
+    function currentUser() { return state.users.find(user=>user.id===state.sessionUserId)||null; }
+    function escapeHtml(value) { return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])); }
+    function niceTime(minutes) { if(minutes<60)return `${minutes} min left`;const hours=Math.floor(minutes/60),mins=minutes%60;return mins?`${hours}h ${mins}m left`:`${hours}h left`; }
+    function freshness(listing) {
+      const cutoff=Math.min(Date.parse(listing.best_before),Date.parse(listing.pickup_end));
+      const remaining=Math.max(0,Math.ceil((cutoff-Date.now())/60000));
+      const done=["picked_up","cancelled"].includes(listing.status);
+      const effective=!done&&(listing.status==="available"||listing.status==="claimed")&&Date.now()>=cutoff?"expired":listing.status;
+      return {minutes:remaining,effective,urgent:effective==="available"&&remaining<=60};
+    }
+    function haversine(a,b,c,d) { const r=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*r*Math.asin(Math.sqrt(Math.min(1,h))); }
+    function matchFor(listing,receiver,origin) {
+      const distance=haversine(origin.lat,origin.lng,listing.lat,listing.lng);
+      const left=Math.max(0,Math.min(100,100*(1-freshness(listing).minutes/1440)));
+      const within=distance<=searchRadius;
+      const distanceScore=searchRadius<=0?(distance===0?100:0):(within?Math.max(0,100*(1-distance/searchRadius)):0);
+      const capacity=receiver&&receiver.daily_capacity_kg>0?(listing.estimated_kg<=receiver.daily_capacity_kg?100:100*receiver.daily_capacity_kg/listing.estimated_kg):0;
+      const accepted=receiver?.accepted_categories||[];
+      const category=accepted.length===0||accepted.includes(listing.category)?100:0;
+      const reliability=receiver?.total_claims>0?Math.max(0,Math.min(100,100*receiver.completed_pickups/receiver.total_claims)):70;
+      const vals={urgency:left,distance:distanceScore,capacity_fit:capacity,category_match:category,past_reliability:reliability};
+      const breakdown=Object.fromEntries(Object.entries(weights).map(([key,weight])=>[key,{weight,score:Math.round(vals[key]*100)/100,weighted_score:Math.round(vals[key]*weight*100)/100}]));
+      const total=Object.values(breakdown).reduce((sum,item)=>sum+item.weighted_score,0);
+      return {distance_km:Math.round(distance*100)/100,total:Math.round(total*100)/100,breakdown};
+    }
+    function audit(entityType,entityId,action,metadata={}) { state.audit.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),entity_type:entityType,entity_id:entityId,action,actor_id:currentUser()?.id||null,metadata_json:metadata,timestamp:new Date().toISOString()}); }
+    function notify(userId,message,includeSms=false) { const base={user_id:userId,message,read:false,created_at:new Date().toISOString()};state.notifications.unshift({...base,id:`n-${Date.now()}-${Math.random()}`,channel:"in_app"});if(includeSms)state.notifications.unshift({...base,id:`s-${Date.now()}-${Math.random()}`,channel:"sms_mock"}); }
+    function convert(quantity,unit) { return Number(quantity)*unitKg[unit]; }
+    function locationName(address) { return neighborhoods.find(item=>item.address===address)?.name||address; }
+    function resetMap() { if(map){map.remove();map=null;markerLayer=null;} }
+    function render() {
+      resetMap();
+      document.querySelectorAll(".tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===activeTab));
+      const user=currentUser();
+      const userDisplay=document.getElementById("user-display");
+      userDisplay.innerHTML=user?`<span class="user-dot">${escapeHtml((user.org_name||user.name).slice(0,1))}</span><span>${escapeHtml(user.org_name||user.name)} <span class="pill ${user.verified?"green":"amber"}">${escapeHtml(user.role)}${user.role==="receiver"&&!user.verified?" · pending":""}</span></span>`:"";
+      const root=document.getElementById("app");
+      if(activeTab==="feed")root.innerHTML=renderFeed();
+      if(activeTab==="donor")root.innerHTML=renderDonor();
+      if(activeTab==="claims")root.innerHTML=renderClaims();
+      if(activeTab==="impact")root.innerHTML=renderImpact();
+      if(activeTab==="admin")root.innerHTML=renderAdmin();
+      bindTabEvents();
+      if(activeTab==="feed"){bindFeedEvents();setTimeout(initMap,0);}
+      if(activeTab==="donor")bindDonorEvents();
+      if(activeTab==="claims")bindClaimEvents();
+      if(activeTab==="admin")bindAdminEvents();
+    }
+    function renderFeed() {
+      const signedIn=currentUser();
+      const receiver=signedIn?.role==="receiver"?signedIn:state.users.find(user=>user.id==="receiver-1");
+      const origin=signedIn?.role==="receiver"&&receiver?.lat&&receiver?.lng?receiver:CENTER;
+      let listings=state.listings.map(listing=>({...listing,_fresh:freshness(listing),_match:matchFor(listing,receiver,origin)}))
+        .filter(item=>!selectedCategory||item.category===selectedCategory)
+        .filter(item=>item._match.distance_km<=searchRadius)
+        .filter(item=>showExpired||!["expired","picked_up","cancelled"].includes(item._fresh.effective))
+        .filter(item=>["available","claimed","expired"].includes(item._fresh.effective))
+        .sort((a,b)=>Number(a._fresh.effective!=="available")-Number(b._fresh.effective!=="available")||Number(!a._fresh.urgent)-Number(!b._fresh.urgent)||b._match.total-a._match.total);
+      visibleListings=listings;
+      const available=listings.filter(item=>item._fresh.effective==="available").length;
+      const urgent=listings.filter(item=>item._fresh.urgent).length;
+      return `<section class="section">
+        <div class="heading"><div><p class="eyebrow"><span class="live"></span>KATHMANDU · LIVE RESCUE BOARD</p><h1>Good food, <em>going somewhere.</em></h1><p class="lede">Find fresh surplus nearby and get it to a community table before it goes to waste. Static demo actions are saved in this browser.</p></div><div class="stats"><div class="stat"><strong>${available}</strong><span>available now</span></div><div class="stat-line"></div><div class="stat"><strong style="color:#e56c51">${urgent}</strong><span>need pickup soon</span></div></div></div>
+        <div class="toolbar"><div class="toolbar-title">☷ <span>Refine your search</span></div><label class="control"><span class="sr-only">Category</span><select id="category-filter"><option value="">All categories</option>${Object.entries(categoryNames).map(([value,label])=>`<option value="${value}" ${selectedCategory===value?"selected":""}>${label}</option>`).join("")}</select></label><label class="radius"><span>⌖ Radius <b>${searchRadius} km</b></span><input id="radius-filter" type="range" min="1" max="25" value="${searchRadius}"></label><label class="toggle"><input id="expired-filter" type="checkbox" ${showExpired?"checked":""}> Show expired demo listing</label></div>
+        <div class="feed-grid"><section class="card"><div class="card-head"><strong>⌖ Kathmandu Valley</strong><small>${listings.length} listings · OSM</small></div><div class="mapbox"><div id="map" class="map"></div><div class="legend"><span><i class="u"></i>Urgent</span><span><i class="a"></i>Available</span><span><i class="c"></i>Claimed</span></div></div><div class="map-note"><span>Map tiles © OpenStreetMap contributors</span><span>27.7172° N, 85.3240° E</span></div></section><section><div class="feed-title"><h2>✧ Best matches</h2><span class="pill">RANKED FOR YOU</span></div><div class="listing-list">${listings.length?listings.map((item,index)=>renderListing(item,index)).join(""):`<div class="empty"><strong>No listings in this radius</strong>Try a wider radius or another food category.</div>`}</div></section></div>
+      </section>`;
+    }
+    function renderListing(listing,index) {
+      const checked=listing.safety_checklist&&listing.safety_checklist.temperature_held&&listing.safety_checklist.sealed_packaging&&listing.safety_checklist.allergens_labeled;
+      const status=listing._fresh.effective;
+      const factors=Object.entries(listing._match.breakdown).map(([key,factor])=>`<div class="factor"><span>${key.replaceAll("_"," ")}</span><span>${Math.round(factor.score)}% <small>· ${Math.round(factor.weight*100)}% weight</small></span></div>`).join("");
+      return `<article class="listing"><div class="list-top"><span class="cat cat-${listing.category}">${categoryNames[listing.category]}</span><span class="match">✧ ${Math.round(listing._match.total)} match</span></div><div class="list-title"><div><span class="rank">0${index+1}</span><h3>${escapeHtml(listing.title)}</h3></div>${listing._fresh.urgent?`<span class="urgent"><i></i> URGENT</span>`:""}</div><p class="list-location">⌖ ${escapeHtml(listing.address)}</p><div class="metrics"><span><b>${listing.quantity}</b> ${listing.unit}</span><i class="sep"></i><span><b>${Number(listing.estimated_kg).toFixed(1)}</b> kg est.</span><i class="sep"></i><span style="${listing._fresh.urgent?"color:#c45c45;font-weight:750":""}">◷ ${niceTime(listing._fresh.minutes)}</span></div><div class="list-bottom"><span>${listing._match.distance_km.toFixed(1)} km away</span>${checked?`<span class="safety">✓ Safety checked</span>`:""}</div><details class="breakdown"><summary>How this match was scored　⌄</summary>${factors}</details>${status==="expired"?`<div class="expired-note">This demo listing has expired.</div>`:""}<button class="btn ${status==="available"?"btn-green":"disabled"} btn-block claim-btn" data-claim="${listing.id}" ${status!=="available"?"disabled":""}>${status==="available"?"Claim this food":status==="claimed"?"Already claimed":"Listing expired"}　↗</button></article>`;
+    }
+    function initMap() {
+      const element=document.getElementById("map");
+      if(!element||!window.L)return;
+      map=L.map(element,{zoomControl:false}).setView([CENTER.lat,CENTER.lng],13);
+      L.control.zoom({position:"bottomright"}).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+      markerLayer=L.layerGroup().addTo(map);
+      const receiver=currentUser()?.role==="receiver"?currentUser():null;
+      const origin=receiver?.lat?receiver:CENTER;
+      visibleListings.forEach(listing=>{
+        const fresh=freshness(listing);
+        const color=fresh.effective==="claimed"?"#dc8b35":fresh.effective==="available"?(fresh.urgent?"#e7654a":"#26845c"):"#8a9890";
+        const marker=L.marker([listing.lat,listing.lng],{icon:L.divIcon({className:"food-icon-shell",html:`<span class="food-pin ${fresh.urgent?"hot":""}" style="--pin:${color}"></span>`,iconSize:[30,36],iconAnchor:[15,34]})});
+        marker.bindPopup(`<b>${escapeHtml(listing.title)}</b><br>${Number(listing.estimated_kg).toFixed(1)} kg · ${escapeHtml(listing.address)}`);
+        marker.addTo(markerLayer);
+      });
+    }
+    function bindFeedEvents() {
+      document.getElementById("category-filter")?.addEventListener("change",event=>{selectedCategory=event.target.value;render();});
+      document.getElementById("radius-filter")?.addEventListener("input",event=>{searchRadius=Number(event.target.value);const label=document.querySelector(".radius span b");if(label)label.textContent=`${searchRadius} km`;});
+      document.getElementById("radius-filter")?.addEventListener("change",()=>render());
+      document.getElementById("expired-filter")?.addEventListener("change",event=>{showExpired=event.target.checked;render();});
+      document.querySelectorAll("[data-claim]").forEach(button=>button.addEventListener("click",()=>openClaim(button.dataset.claim)));
+    }
+    function openClaim(listingId) {
+      const listing=state.listings.find(item=>item.id===listingId);
+      if(!listing)return;
+      const user=currentUser();
+      const root=document.getElementById("modal-root");
+      let blocked="";
+      if(!user)blocked=`<div class="error">Sign in with a receiver account to claim food.<br><button class="btn btn-light btn-small" style="margin-top:8px" id="open-demos">Choose a demo account</button></div>`;
+      else if(user.role!=="receiver")blocked=`<div class="error">Receiver organization account required. Switch to a receiver demo account to claim food.</div>`;
+      else if(!user.verified)blocked=`<div class="error">Your receiver organization is not verified yet. Ask an administrator to approve your account before claiming food.</div>`;
+      root.innerHTML=`<div class="modal-backdrop" id="modal-outside"><section class="modal" role="dialog" aria-modal="true"><button class="modal-close" id="close-modal" aria-label="Close">×</button>${"<p class='eyebrow'>CLAIM SURPLUS</p>"}<h2>${escapeHtml(listing.title)}</h2><p class="modal-lede">${listing.quantity} ${listing.unit} · ${Number(listing.estimated_kg).toFixed(1)} kg est. · ${escapeHtml(listing.address)}</p>${blocked?blocked:`<form id="claim-form" class="form"><label class="field"><span>Quantity to claim (${listing.unit})</span><input id="claim-quantity" type="number" min=".1" max="${listing.quantity}" step=".1" value="${listing.quantity}" required></label><label class="check"><input id="claim-disclaimer" type="checkbox" required><span>I accept responsibility for safe transport and handling. Food will be inspected on pickup and used before its best-before time. I have read the food safety and allergen information.</span></label><label class="check"><input id="claim-volunteer" type="checkbox"><span>Request volunteer pickup coordination</span></label><div id="claim-error"></div><button class="btn btn-green btn-block">Confirm food claim</button></form>`}</section></div>`;
+      document.getElementById("close-modal").onclick=closeModal;
+      document.getElementById("modal-outside").addEventListener("click",event=>{if(event.target.id==="modal-outside")closeModal();});
+      document.getElementById("open-demos")?.addEventListener("click",openDemoAccounts);
+      document.getElementById("claim-form")?.addEventListener("submit",event=>{
+        event.preventDefault();
+        const fresh=freshness(listing);
+        const quantity=Number(document.getElementById("claim-quantity").value);
+        if(fresh.effective!=="available"){document.getElementById("claim-error").innerHTML='<div class="error">This listing is no longer available.</div>';return;}
+        if(!document.getElementById("claim-disclaimer").checked){return;}
+        if(quantity<=0||quantity>listing.quantity){document.getElementById("claim-error").innerHTML='<div class="error">Choose a valid quantity.</div>';return;}
+        const receiver=currentUser();
+        const code=String(Math.floor(Math.random()*10000)).padStart(4,"0");
+        const claim={id:`claim-${Date.now()}`,listing_id:listing.id,receiver_id:receiver.id,quantity_claimed:quantity,confirmed_kg:null,status:"pending",pickup_code:code,disclaimer_accepted:true,needs_volunteer:document.getElementById("claim-volunteer").checked,created_at:new Date().toISOString(),picked_up_at:null};
+        listing.status="claimed";
+        state.claims.unshift(claim);
+        receiver.total_claims=(receiver.total_claims||0)+1;
+        const donor=state.users.find(item=>item.id===listing.donor_id);
+        notify(receiver.id,`Your claim for '${listing.title}' is confirmed.`);
+        if(donor)notify(donor.id,`'${listing.title}' has been claimed.`);
+        audit("claim",claim.id,"created",{listing_id:listing.id});
+        save();
+        root.innerHTML=`<div class="modal-backdrop"><section class="modal text-center"><div class="section-icon" style="margin:5px auto 12px">✓</div><p class="eyebrow" style="justify-content:center">PICKUP RESERVED</p><h2>Your rescue is confirmed</h2><p class="modal-lede">Show this one-time code to the donor when you arrive at ${escapeHtml(listing.address)}.</p><div class="code-large">${code}</div><p class="modal-lede">Pick up before ${new Date(listing.pickup_end).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}.</p><button id="done-claim" class="btn btn-green btn-block">Done</button></section></div>`;
+        document.getElementById("done-claim").onclick=()=>{closeModal();render();};
+      });
+    }
+    function closeModal(){document.getElementById("modal-root").innerHTML="";}
+    function openDemoAccounts() {
+      const root=document.getElementById("modal-root");
+      const users=state.users;
+      root.innerHTML=`<div class="modal-backdrop" id="modal-outside"><section class="modal" role="dialog" aria-modal="true"><button class="modal-close" id="close-modal" aria-label="Close">×</button><p class="eyebrow">ONE-CLICK ACCESS</p><h2>Switch demo account</h2><p class="modal-lede">Each role opens the same live demo data. Demo password: <code>password123</code>.</p><div class="modal-actions">${users.map(user=>`<button class="demo-row" data-user="${user.id}"><span>${escapeHtml(user.org_name||user.name)}<small style="display:block;margin-top:3px">${escapeHtml(user.role)} · ${escapeHtml(user.email)}${user.role==="receiver"&&!user.verified?" · unverified":""}</small></span><span>→</span></button>`).join("")}</div><button class="btn btn-light btn-block" style="margin-top:12px" id="continue-guest">Continue as guest</button></section></div>`;
+      document.getElementById("close-modal").onclick=closeModal;
+      document.getElementById("continue-guest").onclick=()=>{state.sessionUserId=null;save();closeModal();render();};
+      document.getElementById("modal-outside").addEventListener("click",event=>{if(event.target.id==="modal-outside")closeModal();});
+      document.querySelectorAll("[data-user]").forEach(button=>button.addEventListener("click",()=>{state.sessionUserId=button.dataset.user;save();closeModal();render();}));
+    }
+    function renderDonor() {
+      const user=currentUser();
+      if(!user)return accessPanel("Donor Hub","Switch to a donor demo account to post surplus and manage pickups.",true);
+      if(!["donor","admin"].includes(user.role))return accessPanel("Donor Hub","This workspace is available to donors and administrators.",false);
+      const myListings=state.listings.filter(listing=>listing.donor_id===user.id);
+      const incoming=state.claims.filter(claim=>myListings.some(listing=>listing.id===claim.listing_id));
+      return `<section class="section"><div class="heading"><div><p class="eyebrow">DONOR WORKSPACE</p><h1>Make good food <em>count.</em></h1><p class="lede">Post what you have. Nearby kitchens will take it from here.</p></div><span class="pill green">${escapeHtml(user.org_name||user.name)} · ${myListings.length} listings shared</span></div><div id="donor-message"></div><div class="split"><section class="surface"><div class="section-title"><span class="section-icon">＋</span><div><h2>Post surplus food</h2><p>Share safe food with a nearby organization.</p></div></div><form id="post-form" class="form"><label class="field"><span>Listing title</span><input id="food-title" maxlength="200" required placeholder="e.g. Fresh vegetable curry trays"></label><div class="grid-2"><label class="field"><span>Food category</span><select id="food-category">${Object.entries(categoryNames).map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select></label><label class="field"><span>Pickup neighborhood</span><select id="food-location">${neighborhoods.map(item=>`<option value="${item.name}" ${item.name==="Durbar Marg"?"selected":""}>${item.name}</option>`).join("")}</select></label></div><div class="grid-2"><label class="field"><span>Quantity</span><input id="food-quantity" type="number" min=".1" step=".1" value="10" required></label><label class="field"><span>Unit</span><select id="food-unit">${Object.keys(unitKg).map(unit=>`<option value="${unit}" ${unit==="portions"?"selected":""}>${unit}</option>`).join("")}</select></label></div><div class="kg-preview"><span>Estimated food weight</span><strong id="kg-preview">4.0 kg</strong></div><div class="grid-2"><label class="field"><span>Best before</span><input id="best-before" type="datetime-local" value="${localInput(60)}" required></label><label class="field"><span>Pickup by</span><input id="pickup-end" type="datetime-local" value="${localInput(120)}" required></label></div><small style="color:#8b978e;font-size:8px" id="location-coords"></small><div class="checklist"><h3>Food safety checklist — all required</h3><label class="check"><input id="safe-temp" type="checkbox" required><span>Food was held at a safe temperature</span></label><label class="check"><input id="safe-sealed" type="checkbox" required><span>Food is sealed or safely packaged</span></label><label class="check"><input id="safe-allergens" type="checkbox" required><span>Known allergens are labeled</span></label></div><button class="btn btn-green btn-block">Publish surplus listing</button></form></section><section class="section"><section class="surface"><div class="section-title"><div><h2>Your listings</h2><p>Track what is available for pickup.</p></div><span class="pill">${myListings.length} shared</span></div><div class="items">${myListings.length?myListings.map(item=>`<div class="item-row"><div><strong>${escapeHtml(item.title)}</strong><small>⌖ ${escapeHtml(item.address)} · ${Number(item.estimated_kg).toFixed(1)} kg</small></div><div class="item-right"><span class="status status-${freshness(item).effective}">${freshness(item).effective.replace("_"," ")}</span></div></div>`).join(""):'<div class="empty">Your listings will appear here.</div>'}</div></section><section class="surface"><div class="section-title"><div><h2>Incoming claims</h2><p>Confirm pickup after the receiver arrives.</p></div><span class="pill amber">${incoming.filter(item=>item.status==="pending").length} open</span></div><div class="items">${incoming.length?incoming.map(claim=>renderIncomingClaim(claim)).join(""):'<div class="empty">New receiver claims will show up here.</div>'}</div></section></section></div></section>`;
+    }
+    function localInput(offsetMinutes) { const date=new Date(Date.now()+offsetMinutes*60000);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16); }
+    function renderIncomingClaim(claim) {
+      const listing=state.listings.find(item=>item.id===claim.listing_id);
+      const receiver=state.users.find(item=>item.id===claim.receiver_id);
+      return `<article class="claim-entry"><div class="claim-head"><strong>${escapeHtml(listing?.title||"Surplus listing")}</strong><span class="status status-${claim.status}">${claim.status}</span></div><p>${escapeHtml(receiver?.org_name||receiver?.name||"Receiver")} · ${claim.quantity_claimed} ${listing?.unit||"units"} requested · ${new Date(claim.created_at).toLocaleString()}</p>${claim.status==="pending"?`<form class="inline-form confirm-form" data-claim="${claim.id}"><label class="field"><span>4-digit pickup code</span><input name="code" pattern="[0-9]{4}" maxlength="4" required placeholder="0000"></label><label class="field"><span>Confirmed kg</span><input name="kg" type="number" min=".1" step=".1" required placeholder="${listing?.estimated_kg||"0"}"></label><button class="btn btn-dark btn-block">Confirm pickup</button></form>`:`<div class="pill green">✓ Pickup recorded · ${claim.confirmed_kg} kg</div>`}</article>`;
+    }
+    function bindDonorEvents() {
+      document.getElementById("food-location")?.addEventListener("change",updateLocationPreview);
+      document.getElementById("food-quantity")?.addEventListener("input",updateKgPreview);
+      document.getElementById("food-unit")?.addEventListener("change",updateKgPreview);
+      updateLocationPreview();
+      document.getElementById("post-form")?.addEventListener("submit",event=>{
+        event.preventDefault();
+        const checked=["safe-temp","safe-sealed","safe-allergens"].every(id=>document.getElementById(id).checked);
+        if(!checked){showMessage("donor-message","All three food safety checks are required.","error");return;}
+        const location=neighborhoods.find(item=>item.name===document.getElementById("food-location").value)||neighborhoods[0];
+        const quantity=Number(document.getElementById("food-quantity").value),unit=document.getElementById("food-unit").value;
+        const listing={id:`listing-${Date.now()}`,donor_id:currentUser().id,title:document.getElementById("food-title").value.trim(),category:document.getElementById("food-category").value,quantity,unit,estimated_kg:convert(quantity,unit),prepared_at:new Date().toISOString(),best_before:new Date(document.getElementById("best-before").value).toISOString(),pickup_start:new Date().toISOString(),pickup_end:new Date(document.getElementById("pickup-end").value).toISOString(),lat:location.lat,lng:location.lng,address:location.address,status:"available",safety_checklist:{temperature_held:true,sealed_packaging:true,allergens_labeled:true},created_at:new Date().toISOString()};
+        if(Date.parse(listing.pickup_end)<=Date.now()||Date.parse(listing.best_before)<=Date.now()){showMessage("donor-message","Best-before and pickup-by times must be in the future.","error");return;}
+        state.listings.unshift(listing);audit("listing",listing.id,"created",{title:listing.title});save();render();
+        showMessage("donor-message","Your surplus listing is live on the Kathmandu rescue board.","success");
+      });
+      document.querySelectorAll(".confirm-form").forEach(form=>form.addEventListener("submit",event=>{
+        event.preventDefault();
+        const claim=state.claims.find(item=>item.id===form.dataset.claim);
+        const code=form.elements.code.value;
+        const kg=Number(form.elements.kg.value);
+        if(!claim||claim.status!=="pending")return;
+        if(code!==claim.pickup_code){showMessage("donor-message","Pickup code does not match this claim.","error");return;}
+        if(!Number.isFinite(kg)||kg<=0){showMessage("donor-message","Enter a positive confirmed kilogram amount.","error");return;}
+        const listing=state.listings.find(item=>item.id===claim.listing_id);
+        claim.status="picked_up";claim.confirmed_kg=kg;claim.picked_up_at=new Date().toISOString();
+        if(listing)listing.status="picked_up";
+        const receiver=state.users.find(item=>item.id===claim.receiver_id);
+        if(receiver)receiver.completed_pickups=(receiver.completed_pickups||0)+1;
+        state.impacts.unshift({id:`impact-${Date.now()}`,listing_id:claim.listing_id,claim_id:claim.id,receiver_id:claim.receiver_id,kg_rescued:kg,meals_estimated:kg/.5,co2e_estimated:kg*2.5,created_at:claim.picked_up_at});
+        notify(claim.receiver_id,`Pickup of '${listing?.title||"your food claim"}' is complete.`);
+        notify(currentUser().id,`Pickup of '${listing?.title||"the listing"}' has been confirmed.`);
+        audit("claim",claim.id,"pickup_confirmed",{kg_rescued:kg,meals_estimated:kg/.5,co2e_estimated:kg*2.5});
+        save();render();showMessage("donor-message","Pickup confirmed and impact totals updated.","success");
+      }));
+    }
+    function updateKgPreview(){const qty=Number(document.getElementById("food-quantity")?.value||0),unit=document.getElementById("food-unit")?.value||"kg";const out=document.getElementById("kg-preview");if(out)out.textContent=`${convert(qty,unit).toFixed(1)} kg`;}
+    function updateLocationPreview(){const select=document.getElementById("food-location");if(!select)return;const location=neighborhoods.find(item=>item.name===select.value)||neighborhoods[0];const out=document.getElementById("location-coords");if(out)out.textContent=`${location.address} · ${location.lat.toFixed(3)}, ${location.lng.toFixed(3)}`;}
+    function renderClaims() {
+      const user=currentUser();
+      if(!user)return accessPanel("My Claims & Alerts","Choose a demo account to view pickup codes and community updates.",true);
+      let claims=state.claims;
+      if(user.role==="receiver")claims=claims.filter(item=>item.receiver_id===user.id);
+      if(user.role==="donor")claims=claims.filter(item=>state.listings.some(listing=>listing.id===item.listing_id&&listing.donor_id===user.id));
+      const notifications=state.notifications.filter(item=>item.user_id===user.id);
+      const active=claims.filter(item=>item.status!=="picked_up"&&item.status!=="cancelled");
+      const complete=claims.filter(item=>item.status==="picked_up");
+      return `<section class="section"><div class="heading"><div><p class="eyebrow">YOUR RESCUE ACTIVITY</p><h1>Pickup plans &amp; <em>updates.</em></h1><p class="lede">Keep pickup codes close and stay in the loop with your rescue partners.</p></div><span class="pill">${notifications.filter(item=>!item.read).length} unread updates</span></div><div class="claims-grid"><section class="surface"><div class="section-title"><span class="section-icon">♡</span><div><h2>My claims</h2><p>Active pickups and completed rescues.</p></div><span class="pill">${claims.length}</span></div>${claims.length===0?'<div class="empty"><strong>No claims yet</strong>Claim a nearby listing to get a pickup code.</div>':`${active.length?`<h3 style="margin:12px 0 9px;color:#64776b;font-size:10px">ACTIVE PICKUPS · ${active.length}</h3>${active.map(claim=>renderTicket(claim)).join("")}`:'<div class="empty">Nothing waiting for pickup right now.</div>'}${complete.length?`<h3 style="margin:22px 0 9px;color:#64776b;font-size:10px">COMPLETED RESCUES · ${complete.length}</h3>${complete.map(claim=>renderTicket(claim)).join("")}`:""}`}</section><section class="surface"><div class="section-title"><span class="section-icon" style="background:#f1edf7;color:#796a95">♧</span><div><h2>Alerts &amp; notifications</h2><p>In-app updates and SMS mock messages.</p></div><span class="pill">${notifications.filter(item=>!item.read).length} new</span></div>${notifications.length?notifications.map(item=>`<article class="notification"><span class="tag ${item.channel}">${item.channel==="sms_mock"?"▣ SMS mock":"▢ In-app"}</span><p>${escapeHtml(item.message)}</p><footer><time>${new Date(item.created_at).toLocaleString()}</time>${item.read?'<span>✓ Read</span>':`<button class="btn btn-light btn-small mark-read" data-notification="${item.id}">✓ Mark as read</button>`}</footer></article>`).join(""):'<div class="empty">You’re all caught up. New pickup updates will appear here.</div>'}</section></div></section>`;
+    }
+    function renderTicket(claim) {
+      const listing=state.listings.find(item=>item.id===claim.listing_id);
+      return `<article class="ticket"><div class="ticket-top"><div><small>${claim.status==="picked_up"?"COMPLETED RESCUE":"PICKUP RESERVED"}</small><strong style="display:block;margin-top:4px">${escapeHtml(listing?.title||"Community food rescue")}</strong></div><span class="status status-${claim.status}">${claim.status.replace("_"," ")}</span></div><div style="display:flex;justify-content:space-between;margin-top:8px;color:#87948b;font-size:8px"><span>${claim.quantity_claimed} ${listing?.unit||"units"}${claim.confirmed_kg?` · ${claim.confirmed_kg} kg confirmed`:""}</span><span>${new Date(claim.created_at).toLocaleDateString()}</span></div><div class="codebox"><span><small>${claim.status==="picked_up"?"PICKUP CODE USED":"SHOW THIS CODE AT PICKUP"}</small><br><strong>${claim.pickup_code}</strong></span><small>${claim.needs_volunteer?"♡ Volunteer requested":"One-time code"}</small></div></article>`;
+    }
+    function bindClaimEvents() {
+      document.querySelectorAll(".mark-read").forEach(button=>button.addEventListener("click",()=>{const notification=state.notifications.find(item=>item.id===button.dataset.notification);if(notification){notification.read=true;save();render();}}));
+    }
+    function renderImpact() {
+      const totalKg=state.impacts.reduce((sum,item)=>sum+Number(item.kg_rescued),0);
+      const meals=state.impacts.reduce((sum,item)=>sum+Number(item.meals_estimated),0);
+      const co2=state.impacts.reduce((sum,item)=>sum+Number(item.co2e_estimated),0);
+      const orgs=new Set(state.impacts.map(item=>item.receiver_id)).size;
+      const recent=[...state.impacts].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,10);
+      return `<section class="section"><div class="heading"><div><p class="eyebrow">THE GOOD WE’RE DOING</p><h1>Small rescues. <em>Real impact.</em></h1><p class="lede">Every meal shared keeps food in the community and out of the landfill. Totals update as you confirm pickups.</p></div><span class="pill green"><span class="live"></span>LIVE DEMO TOTALS</span></div><div class="kpis"><article class="kpi"><div class="kpi-icon">♧</div><span class="kpi-label">Food rescued</span><div class="kpi-value">${totalKg.toLocaleString(undefined,{maximumFractionDigits:1})}<small>kg</small></div><p>${state.impacts.length} completed rescues</p></article><article class="kpi"><div class="kpi-icon" style="background:#fff0e8;color:#c66d51">♡</div><span class="kpi-label">Meals estimated</span><div class="kpi-value">${Math.round(meals).toLocaleString()}<small>meals</small></div><p>Enough to bring people together</p></article><article class="kpi"><div class="kpi-icon" style="background:#edf3e6;color:#72834a">♻</div><span class="kpi-label">CO₂e avoided</span><div class="kpi-value">${co2.toLocaleString(undefined,{maximumFractionDigits:1})}<small>kg</small></div><p>Estimated emissions prevented</p></article><article class="kpi"><div class="kpi-icon" style="background:#f0ecf7;color:#7e6a9a">⌂</div><span class="kpi-label">Organizations served</span><div class="kpi-value">${orgs}<small>partners</small></div><p>Community kitchens &amp; shelters</p></article></div><div class="impact-grid"><section class="surface"><div class="section-title"><span class="section-icon">↗</span><div><h2>Recent rescues</h2><p>Food that has made it to a community table.</p></div><span class="pill">Latest ${recent.length}</span></div><div class="table-wrap"><table class="table"><thead><tr><th>Food rescued</th><th>Community partner</th><th>Weight</th><th>Rescued on</th></tr></thead><tbody>${recent.map(item=>{const listing=state.listings.find(listing=>listing.id===item.listing_id),receiver=state.users.find(user=>user.id===item.receiver_id);return `<tr><td><strong>${escapeHtml(listing?.title||"Food rescue")}</strong><small>${Number(item.meals_estimated).toFixed(0)} meals est.</small></td><td>${escapeHtml(receiver?.org_name||receiver?.name||"Community partner")}</td><td><strong>${Number(item.kg_rescued).toFixed(1)} kg</strong></td><td>${new Date(item.created_at).toLocaleDateString()}</td></tr>`;}).join("")}</tbody></table></div></section><aside class="surface"><div class="section-title"><span class="section-icon">♧</span><div><h2>How we calculate</h2><p>Simple, transparent assumptions.</p></div></div><div class="assumptions"><div><strong>Food weight</strong><p>Unit conversions to kilograms:</p><div class="chips">${Object.entries(unitKg).map(([unit,value])=>`<span>${unit} ×${value}</span>`).join("")}</div></div><div><strong>Meals estimated</strong><p>1 kg rescued is about 2 meals (kg ÷ 0.5).</p></div><div><strong>CO₂e avoided</strong><p>2.5 kg CO₂e per kg of food rescued.</p></div><p>These are directional estimates, not measured outcomes.</p></div></aside></div></section>`;
+    }
+    function renderAdmin() {
+      const user=currentUser();
+      if(!user)return accessPanel("Administrator sign-in required","Switch to the admin demo account to manage organizations and audit events.",true);
+      if(user.role!=="admin")return accessPanel("Administrator access only","Switch to the admin demo account to review organizations and audit history.",true);
+      const orgs=state.users.filter(item=>item.role==="receiver");
+      const logs=state.audit.slice(0,100);
+      return `<section class="section"><div class="heading"><div><p class="eyebrow">NETWORK STEWARDSHIP</p><h1>Trust keeps <em>food moving.</em></h1><p class="lede">Review community organizations and keep a transparent record of platform activity.</p></div><span class="pill">${orgs.filter(item=>!item.verified).length} pending verification</span></div><div class="admin-grid"><section class="surface"><div class="section-title"><span class="section-icon" style="background:#f1edf7;color:#796a95">✳</span><div><h2>Receiver organizations</h2><p>Approve trusted partners or revoke access when needed.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Organization</th><th>Contact</th><th>Location</th><th>Status</th><th>Action</th></tr></thead><tbody>${orgs.map(org=>`<tr><td><strong>${escapeHtml(org.org_name||org.name)}</strong><small>${escapeHtml(org.name)}</small></td><td>${escapeHtml(org.email)}</td><td>${escapeHtml(org.address)}</td><td><span class="status ${org.verified?"status-verified":"status-pending"}">${org.verified?"verified":"pending"}</span></td><td><button class="btn btn-small ${org.verified?"btn-red":"btn-green"} verify-org" data-id="${org.id}">${org.verified?"Revoke":"Approve"}</button></td></tr>`).join("")}</tbody></table></div></section><section class="surface"><div class="section-title"><span class="section-icon" style="background:#f6f0e4;color:#a1834e">◷</span><div><h2>Audit log</h2><p>Recent administrative and rescue actions.</p></div><span class="pill">Latest ${logs.length}</span></div><div class="table-wrap audit"><table class="table"><thead><tr><th>Action</th><th>Entity</th><th>Actor</th><th>Details</th><th>Time</th></tr></thead><tbody>${logs.length?logs.map(item=>`<tr><td><span class="status">${escapeHtml(item.action.replaceAll("_"," "))}</span></td><td>${escapeHtml(item.entity_type)}<small>${escapeHtml(item.entity_id.slice(0,8))}…</small></td><td>${escapeHtml(item.actor_id||"System")}</td><td>${escapeHtml(JSON.stringify(item.metadata_json||{}))}</td><td>${new Date(item.timestamp).toLocaleString()}</td></tr>`).join(""):'<tr><td colspan="5">No audit activity yet.</td></tr>'}</tbody></table></div></section></div></section>`;
+    }
+    function bindAdminEvents() {
+      document.querySelectorAll(".verify-org").forEach(button=>button.addEventListener("click",()=>{const org=state.users.find(item=>item.id===button.dataset.id);if(!org)return;org.verified=!org.verified;audit("user",org.id,org.verified?"organization_verified":"organization_verification_revoked",{email:org.email});notify(org.id,org.verified?"Your receiver organization has been verified.":"Your receiver organization verification has been revoked.");save();render();}));
+    }
+    function accessPanel(title,description,showButton) { return `<section class="surface" style="max-width:440px;margin:60px auto;text-align:center;padding:35px"><span class="section-icon" style="margin:0 auto 13px">✳</span><h2 style="font:500 23px Georgia,serif">${title}</h2><p style="color:#819087;font-size:11px;line-height:1.6">${description}</p>${showButton?'<button class="btn btn-green" id="choose-demo">Choose demo account</button>':""}</section>`; }
+    function bindTabEvents() { document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{activeTab=button.dataset.tab;render();}));document.getElementById("choose-demo")?.addEventListener("click",openDemoAccounts); }
+    function showMessage(id,message,kind) { const element=document.getElementById(id);if(element)element.innerHTML=`<div class="${kind==="error"?"error":"message"}">${escapeHtml(message)}</div>`; }
+    document.getElementById("brand-home").addEventListener("click",event=>{event.preventDefault();activeTab="feed";render();});
+    document.getElementById("demo-switch").addEventListener("click",openDemoAccounts);
+    document.getElementById("reset-demo").addEventListener("click",()=>{if(confirm("Reset all static demo accounts, listings, claims, notifications, and impact data in this browser?")){localStorage.removeItem(STORE_KEY);state=makeSeed();save();activeTab="feed";selectedCategory="";searchRadius=15;showExpired=false;render();}});
+    setInterval(()=>{clock=Date.now();if(activeTab==="feed")render();},30000);
+    render();
+  </script>
+</body>
+</html>
