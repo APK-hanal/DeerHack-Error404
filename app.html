@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Surplus Matcher</title>
+  <title>Rescue Workspace — Surplus Matcher</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&f[]=satoshi@500,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -34,11 +34,8 @@
 
   <header class="sticky top-0 z-50 h-20 bg-[#ffe17c] border-b-2 border-black px-5 sm:px-8">
     <div class="max-w-7xl mx-auto h-full flex items-center justify-between gap-4">
-      <a href="index.html" class="flex items-center gap-3 text-black no-underline">
-        <div class="w-10 h-10 bg-black flex items-center justify-center">
-          <svg class="w-5 h-5 text-[#ffe17c]" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7v8l10-12h-7V2z"/></svg>
-        </div>
-        <span class="font-display text-xl sm:text-2xl uppercase">Surplus Matcher</span>
+      <a href="app.html" class="inline-flex items-center bg-white border-2 border-black rounded-lg px-2.5 py-1 shadow-hard-4 no-underline">
+        <img src="logo.jpg" alt="Surplus Matcher" class="h-10 w-auto object-contain">
       </a>
       <div class="flex items-center gap-3">
         <span id="realtime-badge" class="hidden sm:inline-flex items-center gap-1.5 bg-[#171e19] text-[#ffe17c] border-2 border-black px-3 py-1 text-xs font-bold uppercase rounded-full">
@@ -222,7 +219,6 @@
       el.classList.remove("hidden");
     }
 
-    // Live Expiry Countdown Helper
     function getExpiryInfo(expiresAt) {
       const msLeft = new Date(expiresAt).getTime() - Date.now();
       if (msLeft <= 0) return { expired: true, urgent: false, label: "EXPIRED · UNSAFE" };
@@ -256,7 +252,6 @@
         : base;
     }
 
-    // Printable Digital Handover Receipt Generator
     function openPrintableReceipt(claimId) {
       const c = claims.find(x => x.id === claimId);
       if (!c) return;
@@ -300,7 +295,6 @@
       win.document.close();
     }
 
-    // Tag Picker Toggles
     document.querySelectorAll("#donor-tag-picker [data-tag]").forEach(btn => {
       btn.onclick = () => {
         const tag = btn.dataset.tag;
@@ -399,7 +393,6 @@
       await refreshData();
       subscribeRealtime();
 
-      // Live 1-second tick for Expiry Countdown Timers
       setInterval(() => {
         document.querySelectorAll("[data-expires]").forEach(el => {
           const info = getExpiryInfo(el.dataset.expires);
@@ -440,7 +433,6 @@
     }
 
     function renderAll() {
-      // Update Live Impact Banner from picked_up claims
       const pickedUp = claims.filter(c => c.status === "picked_up");
       const totalKg = pickedUp.reduce((sum, c) => {
         const lot = listings.find(l => l.id === c.listing_id);
@@ -450,7 +442,6 @@
       document.getElementById("stat-meals").textContent = `${Math.round(totalKg * 2.5)} Meals`;
       document.getElementById("stat-co2").textContent = `${(totalKg * 2.5).toFixed(1)} kg CO₂e`;
 
-      // Only show non-expired available lots with remaining quantity on the live map
       const active = listings.filter(l => l.status === "available" && Number(l.quantity) > 0 && !getExpiryInfo(l.expires_at).expired);
       document.getElementById("available-count").textContent = `${active.length} Active`;
 
@@ -472,7 +463,6 @@
         );
       });
 
-      // Sort listings: safe available lots closest-first, then claimed/picked_up/expired/removed
       const enriched = listings.map(item => {
         const dist = calcDistanceAndEta(profile.lat, profile.lng, item.lat, item.lng);
         const exp = getExpiryInfo(item.expires_at);
@@ -552,7 +542,6 @@
           `;
         }).join("");
 
-      // Render Claims, Handover Codes, Release Unclaimed & Printable Receipts
       const claimsEl = document.getElementById("claims-container");
       claimsEl.innerHTML = claims.length === 0
         ? `<p class="text-sm font-bold text-black/75">No claims yet.</p>`
@@ -605,7 +594,6 @@
           `;
         }).join("");
 
-      // Bind Partial / Split Claim Forms
       document.querySelectorAll("[data-split-claim]").forEach(form => {
         form.onsubmit = async (e) => {
           e.preventDefault();
@@ -658,7 +646,6 @@
         };
       });
 
-      // Bind Donor Pickup Verification Forms
       document.querySelectorAll("[data-verify]").forEach(form => {
         form.onsubmit = async (e) => {
           e.preventDefault();
@@ -680,7 +667,6 @@
         };
       });
 
-      // Bind Donor "Remove from Map" Button
       document.querySelectorAll("[data-cancel-lot]").forEach(btn => {
         btn.onclick = async () => {
           const { error } = await sb
@@ -693,7 +679,6 @@
         };
       });
 
-      // Bind Donor "Release Uncollected Claim" Button (returns qty back to live map)
       document.querySelectorAll("[data-release-claim]").forEach(btn => {
         btn.onclick = async () => {
           const c = claims.find(x => x.id === btn.dataset.releaseClaim);
@@ -718,7 +703,6 @@
         };
       });
 
-      // Bind Digital Handover Receipt Buttons
       document.querySelectorAll("[data-receipt]").forEach(btn => {
         btn.onclick = () => openPrintableReceipt(btn.dataset.receipt);
       });
