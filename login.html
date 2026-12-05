@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login / Register — Surplus Matcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&f[]=satoshi@500,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --yellow: #ffe17c;
+      --charcoal: #171e19;
+      --sage: #b7c6c2;
+      --white: #ffffff;
+      --black: #000000;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--yellow);
+      background-image: radial-gradient(rgba(0, 0, 0, 0.1) 1.5px, transparent 1.5px);
+      background-size: 32px 32px;
+      color: var(--black);
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+    }
+
+    .shadow-hard-4 { box-shadow: 4px 4px 0px 0px var(--black); }
+    .shadow-hard-8 { box-shadow: 8px 8px 0px 0px var(--black); }
+
+    .neo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: 2px solid var(--black);
+      border-radius: 10px;
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      transition: transform 0.16s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.16s ease, background-color 0.16s ease;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .neo-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .neo-btn-sm {
+      padding: 0.55rem 1.15rem;
+      box-shadow: 4px 4px 0px 0px var(--black);
+    }
+
+    .neo-btn-sm:hover:not(:disabled) {
+      transform: translate(4px, 4px);
+      box-shadow: 0px 0px 0px 0px var(--black);
+    }
+
+    .neo-btn-lg {
+      width: 100%;
+      padding: 0.95rem 1.5rem;
+      border-radius: 12px;
+      box-shadow: 6px 6px 0px 0px var(--black);
+    }
+
+    .neo-btn-lg:hover:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 3px 3px 0px 0px var(--black);
+    }
+
+    .neo-input {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border: 2px solid var(--black);
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--black);
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .neo-input:focus {
+      box-shadow: 4px 4px 0px 0px var(--black);
+    }
+
+    .role-pill {
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .role-pill.active {
+      box-shadow: 4px 4px 0px 0px var(--black);
+      transform: translate(-2px, -2px);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header class="h-20 bg-[#ffe17c] border-b-2 border-black px-5 sm:px-8">
+    <div class="max-w-7xl mx-auto h-full flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-3 text-black no-underline">
+        <div class="w-10 h-10 bg-black border-2 border-black flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-[#ffe17c]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2L3 14h7v8l10-12h-7V2z"/>
+          </svg>
+        </div>
+        <span class="font-display text-xl sm:text-2xl tracking-tight uppercase">Surplus Matcher</span>
+      </a>
+
+      <a href="index.html" class="neo-btn neo-btn-sm bg-white text-black text-sm">
+        ← Back to Home
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN AUTH & EMAIL VERIFICATION CONTAINER -->
+  <main class="flex-1 flex items-center justify-center py-12 px-5">
+    <div class="w-full max-w-lg bg-white border-2 border-black rounded-2xl p-7 sm:p-10 shadow-hard-8">
+
+      <!-- CONFIG WARNING (Shown only until Supabase keys are pasted) -->
+      <div id="config-banner" class="hidden mb-6 p-4 bg-[#ffe17c] border-2 border-black rounded-xl text-xs font-bold">
+        SETUP REQUIRED: Paste your <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> inside <code>login.html</code> to enable live authentication.
+      </div>
+
+      <!-- FLASH MESSAGE / ERROR BOX -->
+      <div id="alert-box" class="hidden mb-6 p-4 border-2 border-black rounded-xl text-sm font-bold"></div>
+
+      <!-- ===============================================================
+           VIEW A: SIGN IN & REGISTER FORM
+           =============================================================== -->
+      <div id="auth-section">
+        <!-- Mode Switch Tabs -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#171e19] border-2 border-black rounded-xl mb-7">
+          <button type="button" id="tab-signin" class="py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black">
+            Sign In
+          </button>
+          <button type="button" id="tab-signup" class="py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent">
+            Create Account
+          </button>
+        </div>
+
+        <div class="mb-6">
+          <h1 id="form-heading" class="text-3xl sm:text-4xl text-black mb-1">Welcome Back.</h1>
+          <p id="form-sub" class="text-sm text-black/75">Sign in with your verified organization email to enter the rescue map.</p>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <!-- Role Selector (Shown on Register, or pre-selected from Home Page) -->
+          <div id="role-group" class="hidden">
+            <label class="block text-xs font-bold uppercase tracking-wider mb-2">1. Select Your Role</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="role-donor" class="role-pill bg-[#ffe17c] active">
+                <span class="block font-display text-lg text-black">Food Donor</span>
+                <span class="block text-xs text-black/75 mt-0.5">Hotel, bakery, kitchen</span>
+              </button>
+              <button type="button" id="role-receiver" class="role-pill bg-white">
+                <span class="block font-display text-lg text-black">Food Receiver</span>
+                <span class="block text-xs text-black/75 mt-0.5">Orphanage, shelter, NGO</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Organization Name & Neighborhood (Register Only) -->
+          <div id="signup-fields" class="hidden space-y-4">
+            <div>
+              <label for="org_name" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Organization Name</label>
+              <input id="org_name" name="org_name" class="neo-input" placeholder="e.g., Patan Community Kitchen">
+            </div>
+
+            <div>
+              <label for="neighborhood" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Kathmandu / Lalitpur Location</label>
+              <select id="neighborhood" name="neighborhood" class="neo-input">
+                <option value="Durbar Marg, Kathmandu|27.7120|85.3180">Durbar Marg, Kathmandu</option>
+                <option value="Jhamsikhel, Lalitpur|27.6760|85.3150">Jhamsikhel, Lalitpur</option>
+                <option value="Boudha, Kathmandu|27.7210|85.3620">Boudha, Kathmandu</option>
+                <option value="Patan, Lalitpur|27.6760|85.3250">Patan, Lalitpur</option>
+                <option value="Lazimpat, Kathmandu|27.7230|85.3230">Lazimpat, Kathmandu</option>
+                <option value="Thamel, Kathmandu|27.7150|85.3120">Thamel, Kathmandu</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="email" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Organization Email</label>
+            <input id="email" name="email" type="email" required class="neo-input" placeholder="name@organization.org">
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Password</label>
+            <input id="password" name="password" type="password" minlength="6" required class="neo-input" placeholder="Minimum 6 characters">
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" id="submit-btn" class="neo-btn neo-btn-lg bg-black text-white text-base">
+              Sign In to Workspace →
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ===============================================================
+           VIEW B: EMAIL VERIFICATION GATE (Blocks access until confirmed)
+           =============================================================== -->
+      <div id="verify-section" class="hidden">
+        <div class="inline-block bg-[#ffe17c] border-2 border-black px-3 py-1 text-xs font-bold uppercase tracking-wider mb-4">
+          Step 02 · Email Confirmation
+        </div>
+        <h2 class="text-3xl sm:text-4xl text-black mb-3">Verify your inbox.</h2>
+        <p class="text-sm sm:text-base text-black/80 mb-6 leading-relaxed">
+          We sent a verification link via Supabase to <strong id="verify-email-text" class="underline"></strong>.
+          Click the link in your email to confirm your <span id="verify-role-text" class="font-bold uppercase"></span> account before entering the rescue map.
+        </p>
+
+        <div class="space-y-3">
+          <button type="button" id="btn-check-verified" class="neo-btn neo-btn-lg bg-black text-white text-sm">
+            I Have Verified My Email — Enter Workspace →
+          </button>
+          <button type="button" id="btn-resend" class="neo-btn neo-btn-lg bg-[#b7c6c2] text-black text-sm">
+            Resend Verification Email
+          </button>
+          <button type="button" id="btn-use-another" class="neo-btn neo-btn-lg bg-white text-black text-sm">
+            ← Back to Sign In / Register
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (Paste your Project URL & Anon Key here)
+    // =========================================================================
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const WORKSPACE_PAGE = "app.html"; // Final page with Map & Listed Items
+
+    const isConfigured = SUPABASE_URL.startsWith("http") && !SUPABASE_URL.includes("YOUR_");
+    const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // Read role passed from index.html (?role=donor or ?role=receiver)
+    const params = new URLSearchParams(window.location.search);
+    const urlRole = params.get("role");
+    const storedRole = sessionStorage.getItem("surplus_selected_role");
+
+    let mode = urlRole ? "signup" : "signin";
+    let selectedRole = (urlRole === "donor" || urlRole === "receiver")
+      ? urlRole
+      : (storedRole === "donor" || storedRole === "receiver" ? storedRole : "donor");
+    let pendingEmail = "";
+
+    const alertBox = document.getElementById("alert-box");
+    const configBanner = document.getElementById("config-banner");
+    const authSection = document.getElementById("auth-section");
+    const verifySection = document.getElementById("verify-section");
+
+    if (!isConfigured) {
+      configBanner.classList.remove("hidden");
+    }
+
+    function showAlert(msg, type = "info") {
+      if (!msg) {
+        alertBox.classList.add("hidden");
+        return;
+      }
+      alertBox.textContent = msg;
+      alertBox.className = "mb-6 p-4 border-2 border-black rounded-xl text-sm font-bold " +
+        (type === "error" ? "bg-[#ff9b9b] text-black" : "bg-[#b7c6c2] text-black");
+      alertBox.classList.remove("hidden");
+    }
+
+    function updateUI() {
+      const tabSignin = document.getElementById("tab-signin");
+      const tabSignup = document.getElementById("tab-signup");
+      const roleGroup = document.getElementById("role-group");
+      const signupFields = document.getElementById("signup-fields");
+      const heading = document.getElementById("form-heading");
+      const sub = document.getElementById("form-sub");
+      const submitBtn = document.getElementById("submit-btn");
+      const orgInput = document.getElementById("org_name");
+
+      if (mode === "signup") {
+        tabSignup.className = "py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black";
+        tabSignin.className = "py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent";
+        roleGroup.classList.remove("hidden");
+        signupFields.classList.remove("hidden");
+        orgInput.required = true;
+        heading.textContent = "Create Account.";
+        sub.textContent = "Register as a Donor or Receiver. Email confirmation is required.";
+        submitBtn.textContent = `Register as ${selectedRole === "donor" ? "Donor" : "Receiver"} →`;
+      } else {
+        tabSignin.className = "py-2.5 rounded-lg font-bold text-sm bg-[#ffe17c] text-black border-2 border-black";
+        tabSignup.className = "py-2.5 rounded-lg font-bold text-sm text-white border-2 border-transparent";
+        roleGroup.classList.add("hidden");
+        signupFields.classList.add("hidden");
+        orgInput.required = false;
+        heading.textContent = "Welcome Back.";
+        sub.textContent = "Sign in with your verified organization email to enter the rescue map.";
+        submitBtn.textContent = "Sign In to Workspace →";
+      }
+
+      const btnDonor = document.getElementById("role-donor");
+      const btnReceiver = document.getElementById("role-receiver");
+      if (selectedRole === "donor") {
+        btnDonor.className = "role-pill bg-[#ffe17c] active";
+        btnReceiver.className = "role-pill bg-white";
+      } else {
+        btnReceiver.className = "role-pill bg-[#b7c6c2] active";
+        btnDonor.className = "role-pill bg-white";
+      }
+    }
+
+    function showVerifyGate(email, role) {
+      pendingEmail = email;
+      document.getElementById("verify-email-text").textContent = email;
+      document.getElementById("verify-role-text").textContent = role || selectedRole;
+      authSection.classList.add("hidden");
+      verifySection.classList.remove("hidden");
+    }
+
+    // Tab & Role Switch Handlers
+    document.getElementById("tab-signin").onclick = () => { mode = "signin"; showAlert(null); updateUI(); };
+    document.getElementById("tab-signup").onclick = () => { mode = "signup"; showAlert(null); updateUI(); };
+    document.getElementById("role-donor").onclick = () => { selectedRole = "donor"; sessionStorage.setItem("surplus_selected_role", "donor"); updateUI(); };
+    document.getElementById("role-receiver").onclick = () => { selectedRole = "receiver"; sessionStorage.setItem("surplus_selected_role", "receiver"); updateUI(); };
+
+    // Handle Form Submission (Sign Up or Sign In)
+    document.getElementById("auth-form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!sb) {
+        showAlert("Please add your SUPABASE_URL and SUPABASE_ANON_KEY in login.html first.", "error");
+        return;
+      }
+
+      const fd = new FormData(e.target);
+      const email = String(fd.get("email")).trim();
+      const password = String(fd.get("password"));
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.disabled = true;
+      showAlert(null);
+
+      try {
+        if (mode === "signup") {
+          const org_name = String(fd.get("org_name")).trim();
+          const [address, latStr, lngStr] = String(fd.get("neighborhood")).split("|");
+
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo: new URL(WORKSPACE_PAGE, window.location.href).href,
+              data: {
+                org_name,
+                role: selectedRole,
+                address,
+                lat: parseFloat(latStr),
+                lng: parseFloat(lngStr)
+              }
+            }
+          });
+
+          if (error) {
+            showAlert(error.message, "error");
+            return;
+          }
+
+          // If Supabase returned a confirmed user immediately (e.g. confirm email disabled), redirect
+          if (data.user && data.user.email_confirmed_at) {
+            window.location.href = WORKSPACE_PAGE;
+            return;
+          }
+
+          showAlert("Confirmation link sent! Please check your email inbox.");
+          showVerifyGate(email, selectedRole);
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+          if (error) {
+            showAlert(error.message, "error");
+            return;
+          }
+
+          // Enforce email confirmation gate before letting user into the map/workspace
+          if (!data.user.email_confirmed_at) {
+            const roleMeta = data.user.user_metadata?.role || selectedRole;
+            showAlert("Your email is not verified yet. Click the link sent to your inbox.", "error");
+            showVerifyGate(email, roleMeta);
+            return;
+          }
+
+          window.location.href = WORKSPACE_PAGE;
+        }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    };
+
+    // Check Verification Status Button
+    document.getElementById("btn-check-verified").onclick = async () => {
+      if (!sb) return;
+      await sb.auth.refreshSession();
+      const { data: { user } } = await sb.auth.getUser();
+      if (user && user.email_confirmed_at) {
+        window.location.href = WORKSPACE_PAGE;
+      } else {
+        showAlert("Not verified yet. Open the confirmation email from Supabase, click the link, then click again.", "error");
+      }
+    };
+
+    // Resend Confirmation Email Button
+    document.getElementById("btn-resend").onclick = async () => {
+      if (!sb || !pendingEmail) return;
+      const { error } = await sb.auth.resend({
+        type: "signup",
+        email: pendingEmail,
+        options: { emailRedirectTo: new URL(WORKSPACE_PAGE, window.location.href).href }
+      });
+      if (error) showAlert(error.message, "error");
+      else showAlert("Verification email resent to " + pendingEmail);
+    };
+
+    // Switch Account Button
+    document.getElementById("btn-use-another").onclick = async () => {
+      if (sb) await sb.auth.signOut();
+      verifySection.classList.add("hidden");
+      authSection.classList.remove("hidden");
+      showAlert(null);
+    };
+
+    // Auto-redirect if user is already signed in AND email-verified
+    (async function checkExistingSession() {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user?.email_confirmed_at) {
+        window.location.href = WORKSPACE_PAGE;
+      } else if (session?.user && !session.user.email_confirmed_at) {
+        showVerifyGate(session.user.email, session.user.user_metadata?.role);
+      }
+    })();
+
+    updateUI();
+  </script>
+</body>
+</html>
