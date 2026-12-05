@@ -137,7 +137,13 @@
     let map = null;
 
     function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
     }
 
     function flash(msg) {
@@ -153,10 +159,37 @@
         return;
       }
 
-      const { data: prof } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+      let { data: prof, error: profErr } = await sb
+        .from("profiles")
+        .select("*")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      // Auto-create profile row if missing so it never loops back to login.html
       if (!prof) {
-        window.location.href = "login.html";
-        return;
+        const meta = session.user.user_metadata || {};
+        const fallbackProfile = {
+          id: session.user.id,
+          email: session.user.email,
+          org_name: meta.org_name || session.user.email.split("@")[0],
+          role: meta.role || sessionStorage.getItem("surplus_selected_role") || "donor",
+          address: meta.address || "Kathmandu, Nepal",
+          lat: meta.lat || 27.7172,
+          lng: meta.lng || 85.3240
+        };
+
+        const { data: created, error: insertErr } = await sb
+          .from("profiles")
+          .insert(fallbackProfile)
+          .select()
+          .single();
+
+        if (insertErr) {
+          console.error("Profile error:", profErr, insertErr);
+          flash("Database setup incomplete: " + insertErr.message);
+          return;
+        }
+        prof = created;
       }
 
       profile = prof;
@@ -177,8 +210,19 @@
     }
 
     async function refreshData() {
-      const { data: lData } = await sb.from("surplus_listings").select("*").order("created_at", { ascending: false });
-      const { data: cData } = await sb.from("surplus_claims").select("*").order("created_at", { ascending: false });
+      const { data: lData, error: lErr } = await sb
+        .from("surplus_listings")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const { data: cData, error: cErr } = await sb
+        .from("surplus_claims")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (lErr) flash("Error loading listings: " + lErr.message);
+      if (cErr) flash("Error loading claims: " + cErr.message);
+
       listings = lData || [];
       claims = cData || [];
       renderAll();
@@ -188,17 +232,29 @@
       const active = listings.filter(l => l.status === "available");
       document.getElementById("available-count").textContent = `${active.length} Active`;
 
+      // Render Leaflet Map
       if (!map) {
         map = L.map("map").setView([27.7050, 85.3240], 12);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
       }
-      map.eachLayer(layer => { if (layer instanceof L.CircleMarker) map.removeLayer(layer); });
+      map.eachLayer(layer => {
+        if (layer instanceof L.CircleMarker) map.removeLayer(layer);
+      });
       active.forEach(item => {
         L.circleMarker([item.lat, item.lng], {
-          radius: 10, fillColor: "#ffe17c", color: "#000000", weight: 3, fillOpacity: 1
-        }).addTo(map).bindPopup(`<strong>${esc(item.title)}</strong><br>${esc(item.donor_name)}<br>${item.quantity} ${esc(item.unit)} (${item.estimated_kg} kg)`);
+          radius: 10,
+          fillColor: "#ffe17c",
+          color: "#000000",
+          weight: 3,
+          fillOpacity: 1
+        })
+          .addTo(map)
+          .bindPopup(
+            `<strong>${esc(item.title)}</strong><br>${esc(item.donor_name)}<br>${item.quantity} ${esc(item.unit)} (${item.estimated_kg} kg)`
+          );
       });
 
+      // Render Listed Surplus Food
       const listEl = document.getElementById("listings-container");
       listEl.innerHTML = listings.length === 0
         ? `<p class="text-sm text-black/70">No surplus lots posted yet.</p>`
@@ -217,6 +273,7 @@
           </div>
         `).join("");
 
+      // Render Claims & Handover Codes
       const claimsEl = document.getElementById("claims-container");
       claimsEl.innerHTML = claims.length === 0
         ? `<p class="text-sm font-bold text-black/75">No claims yet.</p>`
@@ -243,25 +300,37 @@
           `;
         }).join("");
 
+      // Bind Receiver Claim Buttons
       document.querySelectorAll("[data-claim]").forEach(btn => {
         btn.onclick = async () => {
           const listingId = btn.dataset.claim;
           const code = String(Math.floor(1000 + Math.random() * 9000));
           const { error } = await sb.from("surplus_claims").insert({
-            listing_id: listingId, receiver_id: profile.id, receiver_name: profile.org_name, pickup_code: code, status: "pending"
+            listing_id: listingId,
+            receiver_id: profile.id,
+            receiver_name: profile.org_name,
+            pickup_code: code,
+            status: "pending"
           });
-          if (error) { flash(error.message); return; }
+          if (error) {
+            flash(error.message);
+            return;
+          }
           await sb.from("surplus_listings").update({ status: "claimed" }).eq("id", listingId);
           flash(`Claimed! Show pickup code ${code} at the donor kitchen.`);
           await refreshData();
         };
       });
 
+      // Bind Donor Pickup Verification Forms
       document.querySelectorAll("[data-verify]").forEach(form => {
         form.onsubmit = async (e) => {
           e.preventDefault();
           const c = claims.find(x => x.id === form.dataset.verify);
-          if (!c || form.code.value.trim() !== c.pickup_code) { flash("Invalid 4-digit pickup code."); return; }
+          if (!c || form.code.value.trim() !== c.pickup_code) {
+            flash("Invalid 4-digit pickup code.");
+            return;
+          }
           await sb.from("surplus_claims").update({ status: "picked_up" }).eq("id", c.id);
           await sb.from("surplus_listings").update({ status: "picked_up" }).eq("id", form.dataset.lot);
           flash("Handover verified and marked as picked up!");
@@ -270,12 +339,14 @@
       });
     }
 
+    // Bind Donor Post Form
     document.getElementById("post-form").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const qty = Number(fd.get("quantity"));
       const unit = String(fd.get("unit"));
       const hrs = Number(fd.get("hours"));
+
       const { error } = await sb.from("surplus_listings").insert({
         donor_id: profile.id,
         donor_name: profile.org_name,
@@ -290,12 +361,17 @@
         expires_at: new Date(Date.now() + hrs * 3600000).toISOString(),
         status: "available"
       });
-      if (error) { flash(error.message); return; }
+
+      if (error) {
+        flash(error.message);
+        return;
+      }
       e.target.reset();
       flash("Surplus lot published to live map!");
       await refreshData();
     };
 
+    // Bind Sign Out Button
     document.getElementById("btn-logout").onclick = async () => {
       await sb.auth.signOut();
       window.location.href = "index.html";
